@@ -164,10 +164,12 @@ static void drawAntigravityMeter(Arduino_GFX* gfx, int top, const char* label, b
   // Row is always drawn, same as UsageMode.cpp's/CodexMode.cpp's meter --
   // when hasReset is false, it prints "--" rather than a fake "now", but
   // still occupies the row so nothing else needs to clear it. Owner
-  // (2026-10-19): "Resets in" on the TOP card only; every other card on
-  // this page shows the bare duration ("5d 18h"). Both forms are padded
-  // to a fixed width: the panel is only refilled under `full`, so a
-  // shorter text ("now") must overwrite every pixel of a longer one.
+  // (2026-12-03): "Resets in" on every WHOLE (big) card -- the word is
+  // hidden only on the two half-width quota cards (the bare "5d 18h"
+  // form, drawAntigravityHalf). Supersedes the 2026-10-19 "top card
+  // only" rule. Both forms are padded to a fixed width: the panel is
+  // only refilled under `full`, so a shorter text ("now") must
+  // overwrite every pixel of a longer one.
   char rs[16], line[10 + sizeof(rs) + 1];
   if (hasReset) fmtReset(resetMins, rs, sizeof(rs));
   else          strlcpy(rs, "--", sizeof(rs));
@@ -318,7 +320,7 @@ static void drawAntigravityPage(Arduino_GFX* gfx, const AntigravityData& a, bool
   if (cardsFull) gfx->fillRect(8, 138, 224, 82, C_BLACK);
   if (!split) {
     drawAntigravityMeter(gfx, 138, a.hasLabelFlash ? a.labelFlash : (big ? "--" : "Flash"), big,
-                          a.hasPctFlash, a.pctFlash, a.hasPctFlash && a.hasRFlash, a.rFlash, cardsFull, growRight, false);
+                          a.hasPctFlash, a.pctFlash, a.hasPctFlash && a.hasRFlash, a.rFlash, cardsFull, growRight, true);
   } else {
     drawAntigravityHalf(gfx, 8, 138, a.hasLabelFlash ? a.labelFlash : "--", a.hasTagFlash ? a.tagFlash : "",
                         a.hasPctFlash, a.pctFlash, a.hasPctFlash && a.hasRFlash, a.rFlash, cardsFull, growRight);
