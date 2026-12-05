@@ -643,10 +643,13 @@ static uint16_t indoorAqiColor(int a) {
          (a <= 300) ? C_AQI_VERY_UNHEALTHY : C_AQI_HAZARDOUS;
 }
 static const char* indoorAqiWord(int a) {
+  // Same 6 bands as indoorAqiColor() -- the word and its color must not
+  // disagree (the 5-word set shifted meaning for 101..300; audit finding).
   return (a <= 50)  ? "Good" :
          (a <= 100) ? "Moderate" :
-         (a <= 150) ? "Unhealthy" :
-         (a <= 200) ? "V.Unhealthy" : "Hazardous";
+         (a <= 150) ? "Sensitive" :
+         (a <= 200) ? "Unhealthy" :
+         (a <= 300) ? "Very Unhealthy" : "Hazardous";
 }
 // Short word set + per-segment gfxFitSize: the two-segment row (word + lux)
 // hand-centres exactly like the condition+UVI row above, but the worst cases
@@ -678,7 +681,11 @@ static void drawIndoorPage(Arduino_GFX* gfx, const WeatherData& w, const Setting
   if (w.hasIndoorLux) {
     // Same UB guard as every other daemon float on these pages.
     float l = constrain(w.indoorLux, 0.0f, 100000.0f);
-    snprintf(luxBuf, sizeof(luxBuf), " Lux %.0f", l);
+    // Round with lroundf and print %d -- printf's %.0f rounds half-to-EVEN,
+    // the sig hashes lroundf (half-away), and the two disagreed on .5 values:
+    // pixels showed "2" while the sig hashed 3, so a 2.5 -> 2.6 push looked
+    // unchanged and the row stuck (pre-flash audit finding).
+    snprintf(luxBuf, sizeof(luxBuf), " Lux %d", (int)lroundf(l));
   }
   uint8_t wordSz = gfxFitSize(word, 130, 2);
   uint8_t luxSz  = luxBuf[0] ? gfxFitSize(luxBuf, 90, 2) : 2;
