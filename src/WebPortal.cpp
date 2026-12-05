@@ -786,7 +786,11 @@ void webPortalLoop() {
   // display keeps running, port 80 refuses (2026-12-02 clock bug). Re-begin
   // on every down->up transition, and rebuild the listener every 10 min so
   // a hung/stale TCP client cannot accumulate into a dead web UI.
-  static bool serverArmed = false;
+  // Armed-at-boot: netConnected() is already true by the first loop pass when
+  // WiFi joined during setup, so setup's begin() and this re-arm would otherwise
+  // begin() twice -- harmless but it tears down listeners queued during the
+  // boot splash (pre-flash audit).
+  static bool serverArmed = netConnected();
   bool conn = netConnected();
   if (conn && !serverArmed) server.begin();
   serverArmed = conn;

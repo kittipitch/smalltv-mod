@@ -1232,20 +1232,6 @@ static void wxStepFinish(const Settings& s, uint32_t period) {
     if (g_weather.hasPm25 || g_weather.hasAqi || g_weather.hasAqiNow) retired = true;
     g_weather.hasPm25 = g_weather.hasAqi = g_weather.hasAqiNow = false;
   }
-  // Indoor air retires on ITS OWN source -- the push that carries it -- not on
-  // the outdoor aq pair. A daemon whose home_aqi log went stale (sensor
-  // unplugged, env var removed, unit moved to a daemon without the key) keeps
-  // pushing outdoor pm25/aqi forever: aqError stays false and both outdoor
-  // clocks stay stamped, so this block must not depend on them. Clock 0 =
-  // "never carried indoor", nothing to retire; retiring clears the clock too,
-  // so the block fires ONCE per outage instead of every cycle (repaint churn).
-  if (g_wxIndoorPushOkMs && millis() - g_wxIndoorPushOkMs > staleMs) {
-    if (g_weather.hasIndoorPm25 || g_weather.hasIndoorAqi ||
-        g_weather.hasIndoorTempC || g_weather.hasIndoorHum) retired = true;
-    g_weather.hasIndoorPm25 = g_weather.hasIndoorAqi = false;
-    g_weather.hasIndoorTempC = g_weather.hasIndoorHum = false;
-    g_wxIndoorPushOkMs = 0;
-  }
 
   if (g_wxCycGotAny) { g_weather.valid = true; g_weather.lastOkMs = millis(); }
   // Retirement CHANGES what should be on screen without being a success, so it
@@ -1277,6 +1263,29 @@ static void wxStepFinish(const Settings& s, uint32_t period) {
   // front, a cycle that itself lasted >= period left the next one already due,
   // so the web server got one handleClient() pass between multi-second stalls.
   g_wxNextMs = millis() + g_wxIntervalMs;
+}
+
+// Indoor air retires on ITS OWN source -- the push that carries it -- not on
+// the outdoor aq pair. A daemon whose home_aqi log went stale (sensor
+// unplugged, env var removed, unit moved to a daemon without the key) keeps
+// pushing outdoor pm25/aqi forever: aqError stays false and both outdoor
+// clocks stay stamped, so this must not depend on them. Clock 0 = "never
+// carried indoor", nothing to retire; retiring clears the clock so this fires
+// ONCE per outage, not every cycle (repaint churn). Runs from the very top of
+// weatherService() -- see the call site for why it cannot live in
+// wxStepFinish().
+static void wxIndoorRetire(uint32_t staleMs) {
+  if (!g_wxIndoorPushOkMs) return;
+  if (millis() - g_wxIndoorPushOkMs <= staleMs) return;
+  if (g_weather.hasIndoorPm25 || g_weather.hasIndoorAqi ||
+      g_weather.hasIndoorTempC || g_weather.hasIndoorHum) {
+    g_weather.hasIndoorPm25 = g_weather.hasIndoorAqi = false;
+    g_weather.hasIndoorTempC = g_weather.hasIndoorHum = false;
+    // Retirement CHANGES what should be painted -- same renderGen contract
+    // wxStepFinish() documents for its own retires.
+    g_weather.renderGen++;
+  }
+  g_wxIndoorPushOkMs = 0;
 }
 
 void weatherCadenceChanged() {
@@ -1327,6 +1336,18 @@ void weatherLocationChanged() {
 }
 
 void weatherService(const Settings& s) {
+  // Indoor-air retirement runs HERE, on every pass and before ANY early
+  // return -- pre-flash audit finding: wxStepFinish() only executes at the
+  // end of a device-direct fetch cycle, and a fully daemon-fed unit
+  // (fcPushed && aqPushed) early-returns before ever opening one, so a retire
+  // block living there could never fire on exactly the unit whose daemon
+  // stopped carrying indoor keys. Same staleMs rule as the outdoor halves
+  // (3x the clamped poll period).
+  {
+    uint32_t period = (uint32_t)s.calendar.weatherPollSec * 1000UL;
+    if (period < 60000UL) period = 60000UL;
+    wxIndoorRetire(period * 3);
+  }
   if (s.calendar.lat == 0.0f && s.calendar.lon == 0.0f) return;   // location not set
   if (!netConnected()) {
     // Abandon any cycle in flight rather than pausing it. g_wxCycWantFc/WantAq
