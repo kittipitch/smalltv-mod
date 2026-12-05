@@ -129,6 +129,19 @@ struct WeatherData {
   bool     hasAqi;
   bool     hasAqiNow;
 
+  // Indoor air (home_aqi SDS011 laser PM + mi-purifier temp/hum), fed ONLY by
+  // the daemon push -- the device's own fetch never produces these, so they
+  // retire exactly where the outdoor per-field flags retire. Nothing draws
+  // them yet; display work is a later change.
+  float    indoorPm25;
+  int      indoorAqi;
+  float    indoorTempC;
+  float    indoorHum;
+  bool     hasIndoorPm25;
+  bool     hasIndoorAqi;
+  bool     hasIndoorTempC;
+  bool     hasIndoorHum;
+
   char     city[WX_CITY_LEN];  // reverse-geocoded by the daemon, cached there
   bool     hasCity;
 
@@ -158,6 +171,8 @@ struct WeatherData {
     uvIndex = 0; hasUvIndex = false;
     isDay = true; hasIsDay = false;
     pm25 = 0; aqi = 0; aqiNow = 0; hasPm25 = hasAqi = hasAqiNow = false;
+    indoorPm25 = 0; indoorAqi = 0; indoorTempC = 0; indoorHum = 0;
+    hasIndoorPm25 = hasIndoorAqi = hasIndoorTempC = hasIndoorHum = false;
     city[0] = 0; hasCity = false;
     fcCount = 0; hasForecast = false;
     hcCount = 0; hasHourly = false;

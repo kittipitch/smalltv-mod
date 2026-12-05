@@ -74,7 +74,7 @@ const UptimeData&     uptimeGet();
 
 // Apply payloads PUSHED to the device.
 bool calendarApply(const String& body);   // {ok,events:[{summary,start,end?,allDay,color?}, ...]}
-bool weatherApply(const String& body);    // {ok,tempC?,precipPct?,weatherCode?,pm25?,aqi?}
+bool weatherApply(const String& body);    // {ok,tempC?,precipPct?,weatherCode?,pm25?,aqi?,indoorAqi?,indoorPm25?,indoorTempC?,indoorHum?}
 bool zaiApply(const String& body);        // {ok,pct5h?,pctTokens?}
 bool codexApply(const String& body);      // {ok,pct5h?,r5h?,pctWeek?,rWeek?}
 bool copilotApply(const String& body);    // {ok,pctChat?,rChat?,pctCompletions?,rCompletions?}

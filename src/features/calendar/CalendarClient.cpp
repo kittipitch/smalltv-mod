@@ -157,6 +157,9 @@ static void weatherFilter(JsonDocument& f) {
   f["ok"] = true; f["tempC"] = true; f["precipPct"] = true;
   f["weatherCode"] = true; f["uvIndex"] = true; f["isDay"] = true;
   f["pm25"] = true; f["aqi"] = true; f["aqiNow"] = true; f["city"] = true;
+  // Indoor air: daemon-only fields (home_aqi SDS011 + mi purifier), see
+  // WeatherData. The filter must name them or deserializeJson drops them.
+  f["indoorAqi"] = true; f["indoorPm25"] = true; f["indoorTempC"] = true; f["indoorHum"] = true;
   // Array filter: one representative element describes which fields to
   // keep on EVERY element of "forecast", per ArduinoJson's own filter
   // semantics for arrays (not one filter entry per real array index).
@@ -181,10 +184,19 @@ bool weatherApply(const String& body) {
   bool gotPm = doc["pm25"].is<float>() || doc["pm25"].is<int>();
   bool gotAqi = doc["aqi"].is<int>();
   bool gotAqiNow = doc["aqiNow"].is<int>();
+  // Indoor air: daemon-only (home_aqi SDS011 + mi purifier), pushed merged
+  // into the same payload. Included in the "carried nothing" guard below so
+  // an indoor-only push still counts as an update.
+  bool gotIndoorAqi = doc["indoorAqi"].is<int>();
+  bool gotIndoorPm = doc["indoorPm25"].is<float>() || doc["indoorPm25"].is<int>();
+  bool gotIndoorT = doc["indoorTempC"].is<float>() || doc["indoorTempC"].is<int>();
+  bool gotIndoorH = doc["indoorHum"].is<float>() || doc["indoorHum"].is<int>();
   bool gotCity = doc["city"].is<const char*>();
   bool gotForecast = doc["forecast"].is<JsonArrayConst>();
   bool gotHourly = doc["hourly"].is<JsonArrayConst>();
-  if (!gotTemp && !gotPrecip && !gotCode && !gotUv && !gotPm && !gotAqi && !gotAqiNow && !gotCity && !gotForecast && !gotHourly) return false;
+  if (!gotTemp && !gotPrecip && !gotCode && !gotUv && !gotPm && !gotAqi && !gotAqiNow &&
+      !gotIndoorAqi && !gotIndoorPm && !gotIndoorT && !gotIndoorH &&
+      !gotCity && !gotForecast && !gotHourly) return false;
 
   if (gotTemp)   { g_weather.tempC = doc["tempC"].as<float>(); g_weather.hasTemp = true; }
   if (gotPrecip) { g_weather.precipPct = doc["precipPct"].as<int>(); g_weather.hasPrecip = true; }
@@ -201,6 +213,12 @@ bool weatherApply(const String& body) {
   if (gotPm)     { g_weather.pm25 = doc["pm25"].as<float>(); g_weather.hasPm25 = true; }
   if (gotAqi)    { g_weather.aqi = doc["aqi"].as<int>(); g_weather.hasAqi = true; }
   if (gotAqiNow) { g_weather.aqiNow = doc["aqiNow"].as<int>(); g_weather.hasAqiNow = true; }
+  // constrain() guards: values come straight off a home_aqi log column, the
+  // same trust level as pm25 above (its guard was added for exactly this).
+  if (gotIndoorAqi) { g_weather.indoorAqi   = constrain(doc["indoorAqi"].as<int>(),   0, 500);      g_weather.hasIndoorAqi = true; }
+  if (gotIndoorPm)  { g_weather.indoorPm25  = constrain(doc["indoorPm25"].as<float>(), 0.0f, 999.9f); g_weather.hasIndoorPm25 = true; }
+  if (gotIndoorT)   { g_weather.indoorTempC = constrain(doc["indoorTempC"].as<float>(), -40.0f, 60.0f); g_weather.hasIndoorTempC = true; }
+  if (gotIndoorH)   { g_weather.indoorHum   = constrain(doc["indoorHum"].as<float>(),   0.0f, 100.0f);  g_weather.hasIndoorHum = true; }
   if (gotCity)   { stripNonAscii(jstr(doc["city"]), g_weather.city, sizeof(g_weather.city)); g_weather.hasCity = true; }
 
   // "forecast" is independently optional like every other field here, but
@@ -1203,8 +1221,12 @@ static void wxStepFinish(const Settings& s, uint32_t period) {
     g_weather.hasWeatherCode = g_weather.hasUvIndex = false;
   }
   if (g_weather.aqError && wxAllSourcesStale(g_wxAqOkMs, g_wxAqPushOkMs, staleMs)) {
-    if (g_weather.hasPm25 || g_weather.hasAqi || g_weather.hasAqiNow) retired = true;
+    if (g_weather.hasPm25 || g_weather.hasAqi || g_weather.hasAqiNow ||
+        g_weather.hasIndoorPm25 || g_weather.hasIndoorAqi ||
+        g_weather.hasIndoorTempC || g_weather.hasIndoorHum) retired = true;
     g_weather.hasPm25 = g_weather.hasAqi = g_weather.hasAqiNow = false;
+    g_weather.hasIndoorPm25 = g_weather.hasIndoorAqi = false;
+    g_weather.hasIndoorTempC = g_weather.hasIndoorHum = false;
   }
 
   if (g_wxCycGotAny) { g_weather.valid = true; g_weather.lastOkMs = millis(); }
@@ -1263,6 +1285,8 @@ void weatherLocationChanged() {
   g_weather.hasTemp = g_weather.hasPrecip = false;
   g_weather.hasWeatherCode = g_weather.hasUvIndex = false;
   g_weather.hasPm25 = g_weather.hasAqi = g_weather.hasAqiNow = false;
+  g_weather.hasIndoorPm25 = g_weather.hasIndoorAqi = false;
+  g_weather.hasIndoorTempC = g_weather.hasIndoorHum = false;
   g_weather.fcCount = 0; g_weather.hasForecast = false;
   // This function MUTATES g_weather, so it owes the render signal -- the same
   // contract the retirement fix established. Without it, a location change made
