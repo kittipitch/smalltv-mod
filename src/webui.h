@@ -522,7 +522,7 @@ var TZMAP={
  'Australia/Adelaide':'ACST-9:30ACDT,M10.1.0,M4.1.0/3','Australia/Brisbane':'AEST-10',
  'Pacific/Auckland':'NZST-12NZDT,M9.5.0,M4.1.0/3','Pacific/Honolulu':'HST10'};
 var MODEOPT={usage:'usage',radar:'radar',calendar:['agenda','weather','forecast','zai','codex','copilot','antigravity','status']};
-var CAROPT={usage:'carouselUsage',radar:'carouselRadar',album:'carouselAlbum',calendar:['carouselAgenda','carouselAgenda2','carouselWeather','carouselHourly','carouselForecast','carouselZai','carouselCodex','carouselCopilot','carouselAntigravity','carouselStatus']};
+var CAROPT={usage:'carouselUsage',radar:'carouselRadar',album:'carouselAlbum',calendar:['carouselAgenda','carouselAgenda2','carouselWeather','carouselHourly','carouselForecast','carouselIndoor','carouselZai','carouselCodex','carouselCopilot','carouselAntigravity','carouselStatus']};
 
 // Reorderable carousel-rotation-order list. ids match the device's DisplayMode::id()
 // strings exactly (see main.cpp's rebuildCarouselOrder()) -- carOrder is sent to
@@ -547,6 +547,7 @@ var CAR_MODES=[
  {id:'weather',chk:'carouselWeather',label:'Weather + air quality'},
  {id:'hourly',chk:'carouselHourly',label:'Next 3 hours'},
  {id:'forecast',chk:'carouselForecast',label:'3-day forecast'},
+ {id:'indoor',chk:'carouselIndoor',label:'Indoor air'},
  // Movies right after the 3-day forecast, Pictures last (owner 2026-10-31). parseCarOrder() puts a page
  // that is new to a saved order before the first saved page that follows it here, so with Pictures
  // after Movies an existing order gets Movies between the forecast and Pictures.
@@ -707,7 +708,7 @@ function loadConfig(){return j('/api/config').then(function(c){C=c;
  // it has no option for yet (Movies is not in the static HTML), so Movies came back as "Claude usage".
  $('mode').value=c.mode||'carousel'; modeChanged();
  sc('carouselUsage',c.carouselUsage!==false); sc('carouselRadar',c.carouselRadar!==false);
- sc('carouselAgenda',c.carouselAgenda!==false); sc('carouselAgenda2',c.carouselAgenda2!==false); sc('carouselWeather',c.carouselWeather!==false); sc('carouselHourly',c.carouselHourly!==false); sc('carouselForecast',c.carouselForecast!==false); sc('carouselZai',c.carouselZai!==false); sc('carouselCodex',c.carouselCodex!==false); sc('carouselAntigravity',c.carouselAntigravity!==false); sc('carouselMovies',c.carouselMovies===true); sc('moviesTheaters',c.moviesTheaters!==false); sc('moviesHome',c.moviesHome!==false); sc('animeMovies',c.animeMovies!==false); sc('animeSeries',c.animeSeries!==false); sc('animeEnglish',!!c.animeEnglish); sv('animeMinScore',String(Math.min(95,Math.max(50,Math.round((c.animeMinScore||75)/5)*5)))); sc('moviesDouble',!!c.moviesDouble); sc('carouselStatus',c.carouselStatus!==false); sc('statusOfflineOnly',!!c.statusOfflineOnly); sc('carouselAlbum',c.carouselAlbum===true);
+ sc('carouselAgenda',c.carouselAgenda!==false); sc('carouselAgenda2',c.carouselAgenda2!==false); sc('carouselWeather',c.carouselWeather!==false); sc('carouselHourly',c.carouselHourly!==false); sc('carouselForecast',c.carouselForecast!==false); sc('carouselIndoor',c.carouselIndoor!==false); sc('carouselZai',c.carouselZai!==false); sc('carouselCodex',c.carouselCodex!==false); sc('carouselAntigravity',c.carouselAntigravity!==false); sc('carouselMovies',c.carouselMovies===true); sc('moviesTheaters',c.moviesTheaters!==false); sc('moviesHome',c.moviesHome!==false); sc('animeMovies',c.animeMovies!==false); sc('animeSeries',c.animeSeries!==false); sc('animeEnglish',!!c.animeEnglish); sv('animeMinScore',String(Math.min(95,Math.max(50,Math.round((c.animeMinScore||75)/5)*5)))); sc('moviesDouble',!!c.moviesDouble); sc('carouselStatus',c.carouselStatus!==false); sc('statusOfflineOnly',!!c.statusOfflineOnly); sc('carouselAlbum',c.carouselAlbum===true);
  // usage slice
  sv('usageUrl',u.usageUrl);
  sv('usagePollSec',u.pollSec);
@@ -767,7 +768,7 @@ function collect(){
   carouselSec:parseInt(gv('carouselSec'))||60,
   carouselOrder:carOrder.join(','),
   carouselUsage:gc('carouselUsage'), carouselRadar:gc('carouselRadar'),
-  carouselAgenda:gc('carouselAgenda'), carouselAgenda2:gc('carouselAgenda2'), carouselWeather:gc('carouselWeather'), carouselHourly:gc('carouselHourly'), carouselForecast:gc('carouselForecast'), carouselZai:gc('carouselZai'), carouselCodex:gc('carouselCodex'), carouselAntigravity:gc('carouselAntigravity'), carouselMovies:gc('carouselMovies'), moviesTheaters:gc('moviesTheaters'), moviesHome:gc('moviesHome'), animeMovies:gc('animeMovies'), animeSeries:gc('animeSeries'), animeEnglish:gc('animeEnglish'), animeMinScore:parseInt(gv('animeMinScore'),10)||75, moviesDouble:gc('moviesDouble'), carouselStatus:gc('carouselStatus'), statusOfflineOnly:gc('statusOfflineOnly'), carouselAlbum:gc('carouselAlbum'),
+  carouselAgenda:gc('carouselAgenda'), carouselAgenda2:gc('carouselAgenda2'), carouselWeather:gc('carouselWeather'), carouselHourly:gc('carouselHourly'), carouselForecast:gc('carouselForecast'), carouselIndoor:gc('carouselIndoor'), carouselZai:gc('carouselZai'), carouselCodex:gc('carouselCodex'), carouselAntigravity:gc('carouselAntigravity'), carouselMovies:gc('carouselMovies'), moviesTheaters:gc('moviesTheaters'), moviesHome:gc('moviesHome'), animeMovies:gc('animeMovies'), animeSeries:gc('animeSeries'), animeEnglish:gc('animeEnglish'), animeMinScore:parseInt(gv('animeMinScore'),10)||75, moviesDouble:gc('moviesDouble'), carouselStatus:gc('carouselStatus'), statusOfflineOnly:gc('statusOfflineOnly'), carouselAlbum:gc('carouselAlbum'),
   brightness:parseInt(gv('brightness'))||0,
   rotation:parseInt(gv('rotation')),
   autoBrightness:gc('autoBrightness'),

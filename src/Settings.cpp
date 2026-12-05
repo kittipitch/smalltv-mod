@@ -233,7 +233,7 @@ void Settings::setDefaults() {
 
   mode = DEFAULT_MODE;
   carouselSec = DEFAULT_CAROUSEL_SEC;
-  carouselUsage = carouselRadar = carouselAgenda = carouselAgenda2 = carouselWeather = carouselHourly = carouselForecast = carouselZai = carouselCodex = carouselCopilot = carouselAntigravity = carouselStatus = true;
+  carouselUsage = carouselRadar = carouselAgenda = carouselAgenda2 = carouselWeather = carouselHourly = carouselForecast = carouselIndoor = carouselZai = carouselCodex = carouselCopilot = carouselAntigravity = carouselStatus = true;
   statusOfflineOnly = false;
   // Off by default: an empty album page is a black screen in the rotation, and
   // nothing shows until the owner points the daemon at a folder.
@@ -344,6 +344,7 @@ void settingsToJson(const Settings& s, JsonObject root, bool includeSecrets) {
                             : (s.mode == MODE_CAL_WEATHER) ? "weather"
                             : (s.mode == MODE_CAL_HOURLY) ? "hourly"
                             : (s.mode == MODE_CAL_FORECAST) ? "forecast"
+                            : (s.mode == MODE_CAL_INDOOR) ? "indoor"
                             : (s.mode == MODE_ZAI)      ? "zai"
                             : (s.mode == MODE_CODEX)    ? "codex"
                             : (s.mode == MODE_COPILOT)  ? "copilot"
@@ -360,6 +361,7 @@ void settingsToJson(const Settings& s, JsonObject root, bool includeSecrets) {
   root["carouselWeather"]   = s.carouselWeather;
   root["carouselHourly"]    = s.carouselHourly;
   root["carouselForecast"]  = s.carouselForecast;
+  root["carouselIndoor"]    = s.carouselIndoor;
   root["carouselZai"]       = s.carouselZai;
   root["carouselAlbum"]     = s.carouselAlbum;
   root["carouselMovies"]    = s.carouselMovies;
@@ -467,6 +469,7 @@ void settingsApplyJson(Settings& s, JsonObjectConst root) {
            : m.equalsIgnoreCase("weather")  ? MODE_CAL_WEATHER
            : m.equalsIgnoreCase("hourly") ? MODE_CAL_HOURLY
            : m.equalsIgnoreCase("forecast") ? MODE_CAL_FORECAST
+           : m.equalsIgnoreCase("indoor") ? MODE_CAL_INDOOR
            : m.equalsIgnoreCase("zai")      ? MODE_ZAI
            : m.equalsIgnoreCase("codex")    ? MODE_CODEX
            : m.equalsIgnoreCase("copilot")  ? MODE_COPILOT
@@ -485,6 +488,7 @@ void settingsApplyJson(Settings& s, JsonObjectConst root) {
   if (root["carouselWeather"].is<bool>()) s.carouselWeather = root["carouselWeather"];
   if (root["carouselHourly"].is<bool>()) s.carouselHourly = root["carouselHourly"];
   if (root["carouselForecast"].is<bool>()) s.carouselForecast = root["carouselForecast"];
+  if (root["carouselIndoor"].is<bool>()) s.carouselIndoor = root["carouselIndoor"];
   if (root["carouselZai"].is<bool>())     s.carouselZai = root["carouselZai"];
   if (root["carouselAlbum"].is<bool>())   s.carouselAlbum = root["carouselAlbum"];
   if (root["carouselMovies"].is<bool>())  s.carouselMovies = root["carouselMovies"];

@@ -11,6 +11,7 @@ CalendarAgendaMode2  g_calendarAgendaMode2;
 CalendarWeatherMode  g_calendarWeatherMode;
 CalendarHourlyMode g_calendarHourlyMode;
 CalendarForecastMode g_calendarForecastMode;
+CalendarIndoorMode g_calendarIndoorMode;
 
 // Local palette subset (same Anthropic-inspired hex values UsageMode.cpp
 // uses — not shared/exported anywhere yet, so each mode defines what it needs).
@@ -625,6 +626,133 @@ static uint32_t weatherPageSig(const WeatherData& w) {
   return h;
 }
 
+// ---- indoor condition page (owner 2026-12-05): the current-conditions page's
+// skeleton over the indoor fields. House icon instead of a sky condition (an
+// indoor reading has no WMO code); AQI band word where the condition sits;
+static int  wxTempOut(int degC, bool fahrenheit);   // defined below (weather temp helpers)
+static char wxTempUnitChar(bool fahrenheit);
+// lux where UVI sits (no standard severity chart for lux/luma, so C_DIM --
+// silverorange's source is webcam luma 0-255, not lux; the row shows the raw
+// number either way, deliberately unconverted); humidity where rain sits;
+// indoor AQI and PM 2.5 rows where the outdoor pair sits.
+static uint16_t indoorAqiColor(int a) {
+  return (a <= 50)  ? C_AQI_GOOD :
+         (a <= 100) ? C_AQI_MODERATE :
+         (a <= 150) ? C_AQI_SENSITIVE :
+         (a <= 200) ? C_AQI_UNHEALTHY :
+         (a <= 300) ? C_AQI_VERY_UNHEALTHY : C_AQI_HAZARDOUS;
+}
+static const char* indoorAqiWord(int a) {
+  return (a <= 50)  ? "Good" :
+         (a <= 100) ? "Moderate" :
+         (a <= 150) ? "Unhealthy" :
+         (a <= 200) ? "V.Unhealthy" : "Hazardous";
+}
+// Short word set + per-segment gfxFitSize: the two-segment row (word + lux)
+// hand-centres exactly like the condition+UVI row above, but the worst cases
+// ("V.Unhealthy" 11 chars, "Lux 99999" 9 chars) would overflow one size-2 row,
+// so each segment gets its own pixel budget and shrinks before it clips.
+static void drawIndoorPage(Arduino_GFX* gfx, const WeatherData& w, const Settings& s) {
+  gfx->fillScreen(C_BLACK);
+  drawRow(gfx, 10, 2, C_DIM, "INDOOR");
+  bool any = w.hasIndoorTempC || w.hasIndoorHum || w.hasIndoorAqi ||
+             w.hasIndoorPm25 || w.hasIndoorLux;
+  gfx->drawBitmap(120 - WX_ICON_SIZE / 2, 54 - WX_ICON_SIZE / 2, kWxIconHouse,
+                  WX_ICON_SIZE, WX_ICON_SIZE, C_DIM);
+  if (!any) {
+    gfxDrawCentered("waiting for daemon", 130, 1, C_DIM);
+    return;
+  }
+  // Condition row: band word (its severity color) + " Lux N" (C_DIM). Both
+  // segments drawn from one shared start x -- drawRowCentered() is single-color.
+  char word[16] = "";
+  uint16_t wordColor = C_DIM;
+  if (w.hasIndoorAqi) {
+    int a = w.indoorAqi; if (a < 0) a = 0; if (a > 500) a = 500;
+    strlcpy(word, indoorAqiWord(a), sizeof(word));
+    wordColor = indoorAqiColor(a);
+  } else {
+    strlcpy(word, "--", sizeof(word));
+  }
+  char luxBuf[12] = "";
+  if (w.hasIndoorLux) {
+    // Same UB guard as every other daemon float on these pages.
+    float l = constrain(w.indoorLux, 0.0f, 100000.0f);
+    snprintf(luxBuf, sizeof(luxBuf), " Lux %.0f", l);
+  }
+  uint8_t wordSz = gfxFitSize(word, 130, 2);
+  uint8_t luxSz  = luxBuf[0] ? gfxFitSize(luxBuf, 90, 2) : 2;
+  int wordW = gfxTextW(word, wordSz);
+  int luxW  = luxBuf[0] ? gfxTextW(luxBuf, luxSz) : 0;
+  int x = 120 - (wordW + luxW) / 2;
+  if (x < 0) x = 0;
+  gfx->setTextSize(wordSz);
+  gfx->setTextColor(wordColor);
+  gfx->setCursor(x, 80);
+  gfx->print(word);
+  if (luxBuf[0]) {
+    gfx->setTextSize(luxSz);
+    gfx->setTextColor(C_DIM);
+    gfx->setCursor(x + wordW, 80);
+    gfx->print(luxBuf);
+  }
+
+  // Temp: same unit setting and guards as the outdoor page's big temp.
+  char tempPart[8] = "--";
+  if (w.hasIndoorTempC) {
+    float tC = constrain(w.indoorTempC, -99.0f, 199.0f);
+    snprintf(tempPart, sizeof(tempPart), "%d\xF8%c",
+             wxTempOut((int)lroundf(tC), s.calendar.tempF), wxTempUnitChar(s.calendar.tempF));
+  }
+  drawRow(gfx, 116, 3, w.hasIndoorTempC ? C_WHITE : C_DIM, tempPart);
+
+  // Humidity: mirrors the rain row's slot and color.
+  char hum[16] = "Hum --";
+  if (w.hasIndoorHum) {
+    int h = (int)lroundf(constrain(w.indoorHum, 0.0f, 100.0f));
+    snprintf(hum, sizeof(hum), "Hum %d%%", h);
+  }
+  drawRow(gfx, 148, 3, w.hasIndoorHum ? C_SKY : C_DIM, hum);
+
+  // Indoor AQI: home_aqi's own US-AQI figure (read_sensor.py, classic EPA
+  // breakpoints) -- same ladder as the outdoor row.
+  char aqiBuf[16] = "AQI --";
+  uint16_t aqiColor = C_DIM;
+  if (w.hasIndoorAqi) {
+    int a = w.indoorAqi; if (a < 0) a = 0; if (a > 500) a = 500;
+    snprintf(aqiBuf, sizeof(aqiBuf), "AQI %d", a);
+    aqiColor = indoorAqiColor(a);
+  }
+  drawRow(gfx, 180, 3, aqiColor, aqiBuf);
+
+  // PM 2.5: mirrors the outdoor row's slot, format and C_DIM (its own severity
+  // already colors the word row; repeating it here would read as two scales).
+  char pm[24] = "PM 2.5 --";
+  if (w.hasIndoorPm25) {
+    float pm25c = constrain(w.indoorPm25, 0.0f, 999.9f);
+    char pmVal[10];
+    if (fabsf(pm25c - roundf(pm25c)) < 0.05f)
+      snprintf(pmVal, sizeof(pmVal), "%d", (int)lroundf(pm25c));
+    else
+      snprintf(pmVal, sizeof(pmVal), "%.1f", pm25c);
+    snprintf(pm, sizeof(pm), "PM 2.5 %s\xE6g/m3", pmVal);
+  }
+  drawRow(gfx, 212, gfxFitSize(pm, 226, 2), C_DIM, pm);
+}
+
+// Everything drawIndoorPage() branches on or prints. Same display-precision
+// hashing rule as weatherPageSig: a 30 s push with unchanged values must not
+// repaint.
+static uint32_t indoorPageSig(const WeatherData& w) {
+  uint32_t h = kFnvBasis;
+  h = sigBool(h, w.hasIndoorTempC); h = sigInt(h, wxSigTemp(w.indoorTempC));
+  h = sigBool(h, w.hasIndoorHum);   h = sigInt(h, (int)lroundf(constrain(w.indoorHum, 0.0f, 100.0f)));
+  h = sigBool(h, w.hasIndoorAqi);   h = sigInt(h, wxSigAqi(w.indoorAqi, w.hasIndoorAqi));
+  h = sigBool(h, w.hasIndoorPm25);  h = sigInt(h, wxSigPm(w.indoorPm25));
+  h = sigBool(h, w.hasIndoorLux);   h = sigInt(h, (int)lroundf(constrain(w.indoorLux, 0.0f, 100000.0f)));
+  return h;
+}
+
 // hourly page: hcCount + the rows drawHourlyPage() prints (the empty-page
 // branch flips on hcCount, isDay/hasIsDay pick sun vs moon per row).
 static uint32_t hourlyPageSig(const WeatherData& w) {
@@ -1003,6 +1131,30 @@ void CalendarAgendaMode2::service(const Settings& s) {
   if (needRender_) {
     Arduino_GFX* gfx = gfxDev();
     if (gfx) drawAgendaPage(gfx, s, c, 1);
+    needRender_ = false;
+  }
+}
+
+// ---- DisplayMode: Indoor ------------------------------------------------
+void CalendarIndoorMode::begin(const Settings& s) {
+  calendarInit(s);
+  needRender_ = true;
+  wxRenderedOk_ = 0xFFFFFFFF;
+}
+
+void CalendarIndoorMode::invalidate(const Settings& s) {
+  (void)s;
+  needRender_ = true;
+  wxRenderedOk_ = 0xFFFFFFFF;
+}
+
+void CalendarIndoorMode::service(const Settings& s) {
+  const WeatherData& w = weatherGet();
+  const uint32_t sig = indoorPageSig(w);
+  if (sig != wxSig_) { wxSig_ = sig; wxRenderedOk_ = w.renderGen; needRender_ = true; }
+  if (needRender_) {
+    Arduino_GFX* gfx = gfxDev();
+    if (gfx) drawIndoorPage(gfx, w, s);
     needRender_ = false;
   }
 }

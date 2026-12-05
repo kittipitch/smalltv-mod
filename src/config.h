@@ -130,6 +130,7 @@
 #define MODE_COPILOT    15  // GitHub Copilot Chat/Completions monthly quota, daemon-pushed
 #define MODE_STATUS     17  // Better Stack uptime 2x2 tiles, daemon-pushed
 #define MODE_MOVIES     18  // Rotten Tomatoes Certified Fresh, one movie an hour, frame painted by the daemon
+#define MODE_CAL_INDOOR 19  // indoor condition page (house icon, PM/temp/hum/lux), after the 3-day forecast
 
 // ---- album ----------------------------------------------------------------
 // Frame geometry is the panel's, and the daemon must match it exactly: any body

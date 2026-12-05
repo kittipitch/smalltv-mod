@@ -133,7 +133,7 @@ struct Settings {
 
   // --- Carousel (mode == MODE_CAROUSEL): dwell + which features rotate ---
   uint16_t carouselSec;
-  bool carouselUsage, carouselRadar, carouselAgenda, carouselAgenda2, carouselWeather, carouselHourly, carouselForecast, carouselZai, carouselCodex, carouselCopilot, carouselAntigravity, carouselStatus, carouselAlbum, carouselMovies;
+  bool carouselUsage, carouselRadar, carouselAgenda, carouselAgenda2, carouselWeather, carouselHourly, carouselForecast, carouselIndoor, carouselZai, carouselCodex, carouselCopilot, carouselAntigravity, carouselStatus, carouselAlbum, carouselMovies;
   bool moviesTheaters, moviesHome;  // Movies sub-options; the daemon reads them from /api/config
   bool animeMovies, animeSeries, animeEnglish;  // MyAnimeList anime on the Movies page (daemon reads them too)
   uint8_t animeMinScore;                        // anime star threshold in tenths, 50..95 (7.5 = 75)

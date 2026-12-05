@@ -116,6 +116,23 @@ class CalendarHourlyMode : public DisplayMode {
   uint32_t wxSig_ = 0;                   // FNV-1a of the fields this page draws (hourlyPageSig)
 };
 
+class CalendarIndoorMode : public DisplayMode {
+ public:
+  const char* id() const override { return "indoor"; }
+  uint8_t     modeConst() const override { return MODE_CAL_INDOOR; }
+
+  void begin(const Settings& s) override;
+  void service(const Settings& s) override;
+  void invalidate(const Settings& s) override;
+  void wake(const Settings& s) override { needRender_ = true; }
+
+ private:
+  bool     needRender_ = true;
+  uint32_t wxRenderedOk_ = 0xFFFFFFFF;   // last renderGen seen (record only; not load-bearing)
+  uint32_t wxSig_ = 0;                   // FNV-1a of the fields this page draws (indoorPageSig)
+};
+
 extern CalendarWeatherMode  g_calendarWeatherMode;
 extern CalendarHourlyMode   g_calendarHourlyMode;
+extern CalendarIndoorMode   g_calendarIndoorMode;
 extern CalendarForecastMode g_calendarForecastMode;

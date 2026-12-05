@@ -66,6 +66,7 @@ static DisplayMode* kModes[] = {
   &g_calendarWeatherMode,
   &g_calendarHourlyMode,
   &g_calendarForecastMode,
+  &g_calendarIndoorMode,
 #endif
 #if WITH_MOVIES
   &g_moviesMode,   // after the 3-day forecast (owner 2026-10-31)
@@ -202,6 +203,13 @@ static bool carouselHas(const Settings& s, const DisplayMode* m) {
     case MODE_CAL_WEATHER: return s.carouselWeather;
     case MODE_CAL_HOURLY: return s.carouselHourly;
     case MODE_CAL_FORECAST: return s.carouselForecast;
+    // Data-presence gate is SAFE here (unlike the daemon-fed bitmap pages):
+    // indoor fields ride the WEATHER push, which flows regardless of whether
+    // this page is in rotation, so the daemon cannot be starved by hiding the
+    // page. A unit whose daemon feeds no indoor keys (no sensor, or a Mac
+    // daemon without the env vars) stays out of rotation instead of showing a
+    // permanent "waiting" screen.
+    case MODE_CAL_INDOOR: return s.carouselIndoor && (weatherGet().hasIndoorPm25 || weatherGet().hasIndoorTempC);
 #if WITH_CALENDAR
     // Same "skip until there's real content" pattern as the others --
     // stays out of the carousel until the daemon has a working z.ai key
