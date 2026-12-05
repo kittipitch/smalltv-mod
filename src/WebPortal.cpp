@@ -781,6 +781,21 @@ void webPortalBegin(Settings& settings) {
 }
 
 void webPortalLoop() {
+  // Self-heal (ported from the dot-matrix clock, wifi_dotmatrix_clock
+  // clock-fw.ino): a WiFi reconnect tears down the lwIP listening socket --
+  // display keeps running, port 80 refuses (2026-12-02 clock bug). Re-begin
+  // on every down->up transition, and rebuild the listener every 10 min so
+  // a hung/stale TCP client cannot accumulate into a dead web UI.
+  static bool serverArmed = false;
+  bool conn = netConnected();
+  if (conn && !serverArmed) server.begin();
+  serverArmed = conn;
+  static uint32_t lastRearmMs = 0;
+  if (conn && millis() - lastRearmMs > 600000UL) {
+    lastRearmMs = millis();
+    server.close();
+    server.begin();
+  }
   server.handleClient();
 
   // Run the GitHub self-update outside the request handler so the browser gets its
