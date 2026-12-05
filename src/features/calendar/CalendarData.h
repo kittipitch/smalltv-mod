@@ -137,10 +137,15 @@ struct WeatherData {
   int      indoorAqi;
   float    indoorTempC;
   float    indoorHum;
+  float    indoorLux;    // pi5: real lux (Tuya sensor); silverorange: webcam
+                          // mean luma 0-255 with auto-exposure -- NOT lux. The
+                          // indoor page shows the raw number, no scaling and
+                          // no severity color (no standard chart exists).
   bool     hasIndoorPm25;
   bool     hasIndoorAqi;
   bool     hasIndoorTempC;
   bool     hasIndoorHum;
+  bool     hasIndoorLux;
 
   char     city[WX_CITY_LEN];  // reverse-geocoded by the daemon, cached there
   bool     hasCity;
@@ -171,8 +176,8 @@ struct WeatherData {
     uvIndex = 0; hasUvIndex = false;
     isDay = true; hasIsDay = false;
     pm25 = 0; aqi = 0; aqiNow = 0; hasPm25 = hasAqi = hasAqiNow = false;
-    indoorPm25 = 0; indoorAqi = 0; indoorTempC = 0; indoorHum = 0;
-    hasIndoorPm25 = hasIndoorAqi = hasIndoorTempC = hasIndoorHum = false;
+    indoorPm25 = 0; indoorAqi = 0; indoorTempC = 0; indoorHum = 0; indoorLux = 0;
+    hasIndoorPm25 = hasIndoorAqi = hasIndoorTempC = hasIndoorHum = hasIndoorLux = false;
     city[0] = 0; hasCity = false;
     fcCount = 0; hasForecast = false;
     hcCount = 0; hasHourly = false;

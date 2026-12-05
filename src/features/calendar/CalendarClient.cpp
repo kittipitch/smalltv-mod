@@ -160,6 +160,7 @@ static void weatherFilter(JsonDocument& f) {
   // Indoor air: daemon-only fields (home_aqi SDS011 + mi purifier), see
   // WeatherData. The filter must name them or deserializeJson drops them.
   f["indoorAqi"] = true; f["indoorPm25"] = true; f["indoorTempC"] = true; f["indoorHum"] = true;
+  f["indoorLux"] = true;
   // Array filter: one representative element describes which fields to
   // keep on EVERY element of "forecast", per ArduinoJson's own filter
   // semantics for arrays (not one filter entry per real array index).
@@ -191,11 +192,12 @@ bool weatherApply(const String& body) {
   bool gotIndoorPm = doc["indoorPm25"].is<float>() || doc["indoorPm25"].is<int>();
   bool gotIndoorT = doc["indoorTempC"].is<float>() || doc["indoorTempC"].is<int>();
   bool gotIndoorH = doc["indoorHum"].is<float>() || doc["indoorHum"].is<int>();
+  bool gotIndoorL = doc["indoorLux"].is<float>() || doc["indoorLux"].is<int>();
   bool gotCity = doc["city"].is<const char*>();
   bool gotForecast = doc["forecast"].is<JsonArrayConst>();
   bool gotHourly = doc["hourly"].is<JsonArrayConst>();
   if (!gotTemp && !gotPrecip && !gotCode && !gotUv && !gotPm && !gotAqi && !gotAqiNow &&
-      !gotIndoorAqi && !gotIndoorPm && !gotIndoorT && !gotIndoorH &&
+      !gotIndoorAqi && !gotIndoorPm && !gotIndoorT && !gotIndoorH && !gotIndoorL &&
       !gotCity && !gotForecast && !gotHourly) return false;
 
   if (gotTemp)   { g_weather.tempC = doc["tempC"].as<float>(); g_weather.hasTemp = true; }
@@ -219,6 +221,8 @@ bool weatherApply(const String& body) {
   if (gotIndoorPm)  { g_weather.indoorPm25  = constrain(doc["indoorPm25"].as<float>(), 0.0f, 999.9f); g_weather.hasIndoorPm25 = true; }
   if (gotIndoorT)   { g_weather.indoorTempC = constrain(doc["indoorTempC"].as<float>(), -40.0f, 60.0f); g_weather.hasIndoorTempC = true; }
   if (gotIndoorH)   { g_weather.indoorHum   = constrain(doc["indoorHum"].as<float>(),   0.0f, 100.0f);  g_weather.hasIndoorHum = true; }
+  // 0..100000 covers lux; webcam luma (0-255) sits well inside. Raw number only.
+  if (gotIndoorL)   { g_weather.indoorLux   = constrain(doc["indoorLux"].as<float>(),   0.0f, 100000.0f); g_weather.hasIndoorLux = true; }
   if (gotCity)   { stripNonAscii(jstr(doc["city"]), g_weather.city, sizeof(g_weather.city)); g_weather.hasCity = true; }
 
   // "forecast" is independently optional like every other field here, but
@@ -316,7 +320,7 @@ bool weatherApply(const String& body) {
   // flags above are derived from, so the clocks and the flags can never disagree.
   weatherNotePush(gotFcHalf,
                   gotPm || gotAqi || gotAqiNow,
-                  gotIndoorAqi || gotIndoorPm || gotIndoorT || gotIndoorH);
+                  gotIndoorAqi || gotIndoorPm || gotIndoorT || gotIndoorH || gotIndoorL);
 #endif
   return true;
 }
@@ -1278,9 +1282,10 @@ static void wxIndoorRetire(uint32_t staleMs) {
   if (!g_wxIndoorPushOkMs) return;
   if (millis() - g_wxIndoorPushOkMs <= staleMs) return;
   if (g_weather.hasIndoorPm25 || g_weather.hasIndoorAqi ||
-      g_weather.hasIndoorTempC || g_weather.hasIndoorHum) {
+      g_weather.hasIndoorTempC || g_weather.hasIndoorHum || g_weather.hasIndoorLux) {
     g_weather.hasIndoorPm25 = g_weather.hasIndoorAqi = false;
     g_weather.hasIndoorTempC = g_weather.hasIndoorHum = false;
+    g_weather.hasIndoorLux = false;
     // Retirement CHANGES what should be painted -- same renderGen contract
     // wxStepFinish() documents for its own retires.
     g_weather.renderGen++;
@@ -1314,6 +1319,7 @@ void weatherLocationChanged() {
   g_weather.hasPm25 = g_weather.hasAqi = g_weather.hasAqiNow = false;
   g_weather.hasIndoorPm25 = g_weather.hasIndoorAqi = false;
   g_weather.hasIndoorTempC = g_weather.hasIndoorHum = false;
+  g_weather.hasIndoorLux = false;
   g_weather.fcCount = 0; g_weather.hasForecast = false;
   // This function MUTATES g_weather, so it owes the render signal -- the same
   // contract the retirement fix established. Without it, a location change made
