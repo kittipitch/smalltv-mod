@@ -12,7 +12,7 @@ static UptimeData     g_uptime;
 static bool          g_inited = false;
 
 #if WITH_DEVICE_WEATHER
-void weatherNotePush(bool gotFc, bool gotAq);   // defined with the device-direct fetch, below
+void weatherNotePush(bool gotFc, bool gotAq, bool gotIndoor);   // defined with the device-direct fetch, below
 #endif
 
 void calendarInit(const Settings& s) {
@@ -315,7 +315,8 @@ bool weatherApply(const String& body) {
   // Pass which halves this payload actually carried -- same booleans the error
   // flags above are derived from, so the clocks and the flags can never disagree.
   weatherNotePush(gotFcHalf,
-                  gotPm || gotAqi || gotAqiNow);
+                  gotPm || gotAqi || gotAqiNow,
+                  gotIndoorAqi || gotIndoorPm || gotIndoorT || gotIndoorH);
 #endif
   return true;
 }
@@ -629,7 +630,7 @@ bool uptimeApply(const String& body) {
 #include "Net.h"
 #include "Clock.h"
 
-void weatherNotePush(bool gotFc, bool gotAq);   // fwd
+void weatherNotePush(bool gotFc, bool gotAq, bool gotIndoor);   // fwd
 static int g_wxHttpCode = 0;   // set by wxGetJson for the caller to record
 // Seeded, not 0: a daemon-fed device would otherwise fetch once on the very
 // first loop tick, before the daemon's first push has had a chance to arrive.
@@ -672,6 +673,13 @@ static uint32_t g_wxPushOkMs = 0;
 // codex AND zask independently in the ac302d9 re-audit.
 static uint32_t g_wxFcPushOkMs = 0;   // last push that carried forecast/current
 static uint32_t g_wxAqPushOkMs = 0;   // last push that carried air quality
+static uint32_t g_wxIndoorPushOkMs = 0; // last push that carried indoor air
+                                      // (daemon-only source -- it retires on
+                                      // THIS clock, not the outdoor aq pair's:
+                                      // a daemon with a dead home_aqi log still
+                                      // pushes outdoor pm25/aqi forever, which
+                                      // keeps aqError false and both outdoor
+                                      // clocks stamped)
 
 // US AQI from a raw PM2.5 reading, classic (pre-2024) EPA breakpoints -- the
 // same table python-aqi uses daemon-side, so aqiNow means the same thing
@@ -1221,12 +1229,22 @@ static void wxStepFinish(const Settings& s, uint32_t period) {
     g_weather.hasWeatherCode = g_weather.hasUvIndex = false;
   }
   if (g_weather.aqError && wxAllSourcesStale(g_wxAqOkMs, g_wxAqPushOkMs, staleMs)) {
-    if (g_weather.hasPm25 || g_weather.hasAqi || g_weather.hasAqiNow ||
-        g_weather.hasIndoorPm25 || g_weather.hasIndoorAqi ||
-        g_weather.hasIndoorTempC || g_weather.hasIndoorHum) retired = true;
+    if (g_weather.hasPm25 || g_weather.hasAqi || g_weather.hasAqiNow) retired = true;
     g_weather.hasPm25 = g_weather.hasAqi = g_weather.hasAqiNow = false;
+  }
+  // Indoor air retires on ITS OWN source -- the push that carries it -- not on
+  // the outdoor aq pair. A daemon whose home_aqi log went stale (sensor
+  // unplugged, env var removed, unit moved to a daemon without the key) keeps
+  // pushing outdoor pm25/aqi forever: aqError stays false and both outdoor
+  // clocks stay stamped, so this block must not depend on them. Clock 0 =
+  // "never carried indoor", nothing to retire; retiring clears the clock too,
+  // so the block fires ONCE per outage instead of every cycle (repaint churn).
+  if (g_wxIndoorPushOkMs && millis() - g_wxIndoorPushOkMs > staleMs) {
+    if (g_weather.hasIndoorPm25 || g_weather.hasIndoorAqi ||
+        g_weather.hasIndoorTempC || g_weather.hasIndoorHum) retired = true;
     g_weather.hasIndoorPm25 = g_weather.hasIndoorAqi = false;
     g_weather.hasIndoorTempC = g_weather.hasIndoorHum = false;
+    g_wxIndoorPushOkMs = 0;
   }
 
   if (g_wxCycGotAny) { g_weather.valid = true; g_weather.lastOkMs = millis(); }
@@ -1301,7 +1319,7 @@ void weatherLocationChanged() {
   // The push clocks describe the OLD coordinates. Left set, both halves look
   // daemon-fed for up to WX_PUSH_GRACE_MS and the "fetch the new location now"
   // contract silently becomes "in three minutes", with blank pages meanwhile.
-  g_wxFcPushOkMs = g_wxAqPushOkMs = g_wxPushOkMs = 0;
+  g_wxFcPushOkMs = g_wxAqPushOkMs = g_wxIndoorPushOkMs = g_wxPushOkMs = 0;
   g_wxFailStreak = 0;
   g_wxIntervalMs = 60000;
   g_wxStep   = WX_IDLE;      // abandon any half-finished cycle for the old spot
@@ -1411,7 +1429,7 @@ void weatherService(const Settings&) {}
 #if WITH_DEVICE_WEATHER
 // Called by weatherApply() on every accepted push. Kept separate from
 // g_weather.lastOkMs because that field is also written by our own fetch.
-void weatherNotePush(bool gotFc, bool gotAq) {
+void weatherNotePush(bool gotFc, bool gotAq, bool gotIndoor) {
   uint32_t now = millis(); if (!now) now = 1;   // 0 is the "never" sentinel
   // A push WINS -- including over a cycle already in flight. Since the fetch
   // became one step per loop() pass, webPortalLoop() runs between steps, so a
@@ -1437,6 +1455,9 @@ void weatherNotePush(bool gotFc, bool gotAq) {
   // air quality must NOT vouch for the freshness of the AQ already on screen.
   if (gotFc) g_wxFcPushOkMs = now;
   if (gotAq) g_wxAqPushOkMs = now;
+  // Same per-half rule for indoor: only a payload that actually carried the
+  // indoor keys may vouch for the indoor values already stored.
+  if (gotIndoor) g_wxIndoorPushOkMs = now;
   // A push proves the daemon reached us, which retires the fetch diagnostic as
   // evidence about the link. Without this, linkState() could keep reading a
   // failure recorded BEFORE the push -- and because weatherService() then
