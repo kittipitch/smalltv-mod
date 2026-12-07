@@ -3,6 +3,7 @@
 #include <LittleFS.h>
 
 static const char* CONFIG_PATH = "/config.json";
+static const char* CONFIG_TMP_PATH = "/config.json.tmp";
 
 // ===========================================================================
 // Usage slice
@@ -295,11 +296,22 @@ bool saveSettings(const Settings& s) {
   JsonObject root = doc.to<JsonObject>();
   settingsToJson(s, root, /*includeSecrets=*/true);
 
-  File f = LittleFS.open(CONFIG_PATH, "w");
+  // Never truncate config.json in place: a power cut mid-write would leave it empty and lose Wi-Fi. Write a temp
+  // file, check the byte count, then rename over the real one (same pattern as Movies/Album; rename-over-existing
+  // is already in daily use there).
+  File f = LittleFS.open(CONFIG_TMP_PATH, "w");
   if (!f) return false;
-  bool ok = serializeJson(doc, f) > 0;
+  size_t want = measureJson(doc);
+  size_t wrote = serializeJson(doc, f);
   f.close();
-  return ok;
+  File chk = LittleFS.open(CONFIG_TMP_PATH, "r");
+  bool whole = chk && wrote == want && chk.size() == want && want > 0;
+  if (chk) chk.close();
+  if (!whole || !LittleFS.rename(CONFIG_TMP_PATH, CONFIG_PATH)) {
+    LittleFS.remove(CONFIG_TMP_PATH);
+    return false;
+  }
+  return true;
 }
 
 void factoryReset(Settings& s) {
