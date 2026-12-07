@@ -250,6 +250,7 @@ void Settings::setDefaults() {
 
   brightness = DEFAULT_BRIGHTNESS;
   autoBrightness = false;
+  luxBrightness = false;
   backlightInverted = TFT_BL_DEFAULT_INVERTED;
   rotation = 0;
 
@@ -381,6 +382,7 @@ void settingsToJson(const Settings& s, JsonObject root, bool includeSecrets) {
   root["httpTimeout"]       = s.httpTimeout;
   root["brightness"]        = s.brightness;
   root["autoBrightness"]    = s.autoBrightness;
+  root["luxBrightness"]     = s.luxBrightness;
   root["backlightInverted"] = s.backlightInverted;
   root["rotation"]          = s.rotation;
   root["toneR"]             = s.toneR;
@@ -509,6 +511,7 @@ void settingsApplyJson(Settings& s, JsonObjectConst root) {
   if (root["httpTimeout"].is<int>())        s.httpTimeout = constrain((int)root["httpTimeout"], 1000, 20000);
   if (root["brightness"].is<int>())         s.brightness = constrain((int)root["brightness"], 0, 100);
   if (root["autoBrightness"].is<bool>())    s.autoBrightness = root["autoBrightness"];
+  if (root["luxBrightness"].is<bool>())     s.luxBrightness = root["luxBrightness"];
   if (root["backlightInverted"].is<bool>()) s.backlightInverted = root["backlightInverted"];
   if (root["rotation"].is<int>())           s.rotation = (uint8_t)(((int)root["rotation"]) & 3);
   if (root["toneR"].is<int>())   s.toneR   = constrain((int)root["toneR"], 0, 100);

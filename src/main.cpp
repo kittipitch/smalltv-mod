@@ -31,6 +31,7 @@
 #include "CopilotMode.h"
 #include "AntigravityMode.h"
 #include "StatusMode.h"
+#include "LuxBrightness.h"
 #include "CalendarClient.h"   // zaiGet()/codexGet()/antigravityGet()/uptimeGet() for carouselHas()'s data-presence gate
 #endif
 #include "AlbumMode.h"
@@ -424,6 +425,19 @@ static uint8_t appEffectiveBrightness() {
       g_ldrCache = (uint8_t)constrain(raw * 100 / ADC_MAX, 5, 100);
     }
     return g_ldrCache;
+  }
+#endif
+#if WITH_CALENDAR
+  // Room light: the slider is the ceiling, scaled by the daemon-pushed indoorLux. Only while that lux is fresh
+  // (the indoor retire clock clears hasIndoorLux), so a dead feeder falls back to the plain slider below.
+  static int s_prev = -1;          // last lux-derived value actually applied; -1 = none
+  static uint8_t s_slider = 0;
+  if (!(g_settings.luxBrightness && weatherGet().hasIndoorLux)) s_prev = -1;   // re-entry starts fresh
+  else {
+    int t = luxBrightness(g_settings.brightness, weatherGet().indoorLux);
+    s_prev = luxHold(s_prev, t, s_slider != g_settings.brightness);
+    s_slider = g_settings.brightness;
+    return (uint8_t)s_prev;
   }
 #endif
   return g_settings.brightness;

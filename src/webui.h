@@ -136,6 +136,7 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
    <label>Brightness: <span id="brVal"></span>%</label>
    <input id="brightness" type="range" min="0" max="100" oninput="brVal.textContent=this.value">
    <div class="chk"><input id="autoBrightness" type="checkbox"><label>Auto-brightness (light sensor on A0)</label></div>
+   <div class="chk"><input id="luxBrightness" type="checkbox"><label>Follow room light (needs the daemon's indoor lux; the slider above is the maximum)</label></div>
    <label>Orientation</label>
    <select id="rotation"><option value="0">0&deg;</option><option value="1">90&deg;</option>
     <option value="2">180&deg;</option><option value="3">270&deg;</option></select>
@@ -686,6 +687,7 @@ function loadConfig(){return j('/api/config').then(function(c){C=c;
  $('brightness').value=c.brightness; $('brVal').textContent=c.brightness;
  $('rotation').value=c.rotation;
  $('autoBrightness').checked=!!c.autoBrightness;
+ $('luxBrightness').checked=!!c.luxBrightness;
  $('backlightInverted').checked=!!c.backlightInverted;
  setTone(c.toneR!=null?c.toneR:100, c.toneG!=null?c.toneG:100, c.toneB!=null?c.toneB:100, c.toneSat!=null?c.toneSat:100);
  // header chip = which chip this firmware was built for
@@ -772,6 +774,7 @@ function collect(){
   brightness:parseInt(gv('brightness'))||0,
   rotation:parseInt(gv('rotation')),
   autoBrightness:gc('autoBrightness'),
+  luxBrightness:gc('luxBrightness'),
   backlightInverted:gc('backlightInverted'),
   hostname:gv('hostname'), apSsid:gv('apSsid'), apPass:gv('apPass'),
   daemonIp:gv('daemonIp'),

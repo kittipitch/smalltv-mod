@@ -137,7 +137,7 @@ struct WeatherData {
   int      indoorAqi;
   float    indoorTempC;
   float    indoorHum;
-  float    indoorLux;    // pi5: real lux (Tuya sensor); silverorange: webcam
+  float    indoorLux;    // a light sensor: real lux; a webcam feeder: webcam
                           // mean luma 0-255 with auto-exposure -- NOT lux. The
                           // indoor page shows the raw number, no scaling and
                           // no severity color (no standard chart exists).

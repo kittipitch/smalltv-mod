@@ -151,6 +151,7 @@ struct Settings {
   uint16_t httpTimeout; // ms
   uint8_t  brightness;        // 0..100 %
   bool     autoBrightness;    // use LDR on A0
+  bool     luxBrightness;     // slider x room-light curve from the daemon-pushed indoorLux (needs no sensor on the unit)
   bool     backlightInverted; // active-low backlight
   uint8_t  rotation;          // 0..3 screen orientation
 
