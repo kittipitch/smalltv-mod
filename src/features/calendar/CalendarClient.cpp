@@ -4,6 +4,7 @@
 
 static CalendarEvent g_cal;
 static WeatherData   g_weather;
+static uint32_t      g_wxLuxOkMs = 0;   // last push that carried indoorLux (own clock: PM-only pushes must not keep stale lux alive); 0 = never
 static ZaiData        g_zai;
 static CodexData      g_codex;
 static CopilotData    g_copilot;
@@ -29,6 +30,7 @@ void calendarInit(const Settings& s) {
 
 const CalendarEvent& calendarGet() { return g_cal; }
 const WeatherData&   weatherGet()  { return g_weather; }
+bool weatherLuxFresh(uint32_t maxAgeMs) { return g_weather.hasIndoorLux && g_wxLuxOkMs && (millis() - g_wxLuxOkMs) <= maxAgeMs; }
 const ZaiData&        zaiGet()      { return g_zai; }
 const CodexData&      codexGet()    { return g_codex; }
 const CopilotData&    copilotGet()  { return g_copilot; }
@@ -222,7 +224,7 @@ bool weatherApply(const String& body) {
   if (gotIndoorT)   { g_weather.indoorTempC = constrain(doc["indoorTempC"].as<float>(), -40.0f, 60.0f); g_weather.hasIndoorTempC = true; }
   if (gotIndoorH)   { g_weather.indoorHum   = constrain(doc["indoorHum"].as<float>(),   0.0f, 100.0f);  g_weather.hasIndoorHum = true; }
   // 0..100000 covers lux; webcam luma (0-255) sits well inside. Raw number only.
-  if (gotIndoorL)   { g_weather.indoorLux   = constrain(doc["indoorLux"].as<float>(),   0.0f, 100000.0f); g_weather.hasIndoorLux = true; }
+  if (gotIndoorL)   { g_weather.indoorLux   = constrain(doc["indoorLux"].as<float>(),   0.0f, 100000.0f); g_weather.hasIndoorLux = true; g_wxLuxOkMs = millis() | 1; }
   if (gotCity)   { stripNonAscii(jstr(doc["city"]), g_weather.city, sizeof(g_weather.city)); g_weather.hasCity = true; }
 
   // "forecast" is independently optional like every other field here, but
@@ -1335,6 +1337,7 @@ void weatherLocationChanged() {
   // daemon-fed for up to WX_PUSH_GRACE_MS and the "fetch the new location now"
   // contract silently becomes "in three minutes", with blank pages meanwhile.
   g_wxFcPushOkMs = g_wxAqPushOkMs = g_wxIndoorPushOkMs = g_wxPushOkMs = 0;
+  g_wxLuxOkMs = 0;
   g_wxFailStreak = 0;
   g_wxIntervalMs = 60000;
   g_wxStep   = WX_IDLE;      // abandon any half-finished cycle for the old spot

@@ -392,6 +392,7 @@ static bool     g_safeMode = false;   // last reset was an exception -> don't re
 static char     g_epcStr[16] = "";
 static char     g_addrStr[16] = "";
 static int g_lastBr = -1;        // last effective brightness written (-1 = none yet)
+static const char* g_brSrc = "manual";   // which layer decided it: night / ldr / lux / manual (shown in /api/status)
 
 // ---- link gate ------------------------------------------------------------
 // While the DEVICE itself is offline, every page is showing numbers that stopped
@@ -416,7 +417,9 @@ static uint8_t  g_ldrCache   = DEFAULT_BRIGHTNESS;   // last LDR reading (2 s ca
 // Single brightness resolver: night mode overrides auto-brightness overrides the
 // manual level. Only writes the PWM when the effective target changes.
 static uint8_t appEffectiveBrightness() {
+  g_brSrc = "night";
   if (clockNightActive()) return g_settings.clock.nightLevel;
+  g_brSrc = "manual";
 #if HAS_LDR
   if (g_settings.autoBrightness) {
     if (millis() - g_lastAutoBr > 2000) {
@@ -424,19 +427,25 @@ static uint8_t appEffectiveBrightness() {
       int raw = analogRead(LDR_PIN);
       g_ldrCache = (uint8_t)constrain(raw * 100 / ADC_MAX, 5, 100);
     }
+    g_brSrc = "ldr";
     return g_ldrCache;
   }
 #endif
 #if WITH_CALENDAR
-  // Room light: the slider is the ceiling, scaled by the daemon-pushed indoorLux. Only while that lux is fresh
-  // (the indoor retire clock clears hasIndoorLux), so a dead feeder falls back to the plain slider below.
+  // Room light: the slider is the ceiling, scaled by the daemon-pushed indoorLux. Only while a push that carried
+  // lux arrived recently (its own clock, LUX_BR_FRESH_MS), so a dead feeder or a feeder that dropped its lux
+  // falls back to the plain slider below.
   static int s_prev = -1;          // last lux-derived value actually applied; -1 = none
   static uint8_t s_slider = 0;
-  if (!(g_settings.luxBrightness && weatherGet().hasIndoorLux)) s_prev = -1;   // re-entry starts fresh
+  static float s_lux = -1.0f;      // log10f is soft-float on the ESP8266: recompute only when an input moved
+  static int s_target = 0;
+  if (!(g_settings.luxBrightness && weatherLuxFresh(LUX_BR_FRESH_MS))) s_prev = -1;   // re-entry starts fresh
   else {
-    int t = luxBrightness(g_settings.brightness, weatherGet().indoorLux);
-    s_prev = luxHold(s_prev, t, s_slider != g_settings.brightness);
+    float lux = weatherGet().indoorLux;
+    if (lux != s_lux || g_settings.brightness != s_slider) { s_lux = lux; s_target = luxBrightness(g_settings.brightness, lux); }
+    s_prev = luxHold(s_prev, s_target, s_slider != g_settings.brightness);
     s_slider = g_settings.brightness;
+    g_brSrc = "lux";
     return (uint8_t)s_prev;
   }
 #endif
@@ -453,6 +462,8 @@ void appApplyBrightness() {
 
 // Exposed to the web portal (/api/status) so the last reset reason is visible.
 const char* appResetReason() { return g_resetReason.c_str(); }
+int appBrightness() { return g_lastBr; }
+const char* appBrightnessSource() { return g_brSrc; }
 
 // Called by the web portal after settings are applied: re-init every mode and
 // force a fresh repaint so a mode/URL/symbol change takes effect immediately.

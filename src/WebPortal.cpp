@@ -25,6 +25,8 @@ const char* statusPage(uint32_t* upMs);   // main.cpp
 
 // Defined in main.cpp — re-init every mode + force a repaint after a config change.
 extern void appInvalidate();
+extern int appBrightness();                // effective brightness actually applied
+extern const char* appBrightnessSource();  // night / ldr / lux / manual
 extern const char* appResetReason();   // last reset reason (diagnostics)
 extern void appApplyBrightness();   // main.cpp: re-resolve effective brightness now
 
@@ -252,6 +254,8 @@ static void handleStatus() {
   o["contstk"] = platformFreeContStack();   // primary stack headroom (ESP8266)
   o["uptime"] = millis() / 1000;
   o["reset"] = appResetReason();
+  o["br"] = appBrightness();
+  o["brSrc"] = appBrightnessSource();
   o["synced"] = clockSynced();
   { String ts = clockTimeStr(); if (ts.length()) o["time"] = ts; }
   o["tz"]        = S->clock.tz;

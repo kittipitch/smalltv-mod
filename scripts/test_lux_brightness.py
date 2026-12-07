@@ -25,6 +25,7 @@ int main() {
   assert(luxBrightness(27, 100.0f) == 27);
   assert(luxBrightness(27, 0.0f) == 5);  // 27 * 20 / 100 = 5.4
   assert(luxBrightness(1, 0.0f) == 1);   // max(1, ..)
+  assert(luxBrightness(0, 100.0f) == 0); // the owner chose off: stays off
   assert(luxBrightness(100, 36.0f) == 83);
   // Hysteresis: hold within 4 points, move at 5, always move when the slider moved or nothing applied yet.
   assert(luxHold(-1, 50, false) == 50);
@@ -53,5 +54,9 @@ fn = m[m.index("static uint8_t appEffectiveBrightness()"):]
 fn = fn[:fn.index("\n}\n")]
 i_night, i_lux, i_manual = fn.index("clockNightActive()"), fn.index("g_settings.luxBrightness"), fn.rindex("return g_settings.brightness")
 assert i_night < i_lux < i_manual, "resolver order must be night > lux > manual"
-assert "hasIndoorLux" in fn, "must only apply while the pushed lux is fresh (retire clears hasIndoorLux)"
+assert "weatherLuxFresh(" in fn, "must only apply while the pushed lux itself is fresh (own clock, not the PM-fed indoor clock)"
+cc = (root / "src/features/calendar/CalendarClient.cpp").read_text()
+assert "g_wxLuxOkMs = millis()" in cc and "bool weatherLuxFresh(" in cc, "lux needs its own freshness clock"
+wp = (root / "src/WebPortal.cpp").read_text()
+assert 'o["br"]' in wp and 'o["brSrc"]' in wp, "effective brightness must be in /api/status"
 print("ok")

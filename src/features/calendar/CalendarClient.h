@@ -66,6 +66,7 @@ void weatherCadenceChanged();
 
 const CalendarEvent& calendarGet();
 const WeatherData&   weatherGet();
+bool weatherLuxFresh(uint32_t maxAgeMs);   // pushed indoorLux seen within maxAgeMs (its own clock)
 const ZaiData&        zaiGet();
 const CodexData&      codexGet();
 const CopilotData&    copilotGet();
