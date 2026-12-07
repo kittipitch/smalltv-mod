@@ -334,6 +334,7 @@ bool weatherApply(const String& body) {
 static void zaiFilter(JsonDocument& f) {
   f["ok"] = true; f["pct5h"] = true; f["r5h"] = true;
   f["pctMcp"] = true; f["rMcp"] = true;
+  f["pctWk"] = true; f["rWk"] = true;   // weekly cap: NEW keys must be named here or the filter drops them
 }
 
 bool zaiApply(const String& body) {
@@ -344,7 +345,8 @@ bool zaiApply(const String& body) {
 
   bool got5h = doc["pct5h"].is<int>();
   bool gotMcp = doc["pctMcp"].is<int>();
-  if (!got5h && !gotMcp) return false;
+  bool gotWk  = doc["pctWk"].is<int>();
+  if (!got5h && !gotMcp && !gotWk) return false;
 
   // Unconditional: a key that stops arriving clears its flag. See codexApply()
   // for the full reasoning -- each quota push is a complete snapshot, so an
@@ -358,6 +360,10 @@ bool zaiApply(const String& body) {
   g_zai.r5h    = doc["r5h"] | 0;
   g_zai.hasRMcp = doc["rMcp"].is<int>();
   g_zai.rMcp    = doc["rMcp"] | 0;
+  g_zai.hasPctWk = gotWk;
+  g_zai.pctWk    = doc["pctWk"] | 0;
+  g_zai.hasRWk = doc["rWk"].is<int>();
+  g_zai.rWk    = doc["rWk"] | 0;
   g_zai.valid = true;
   g_zai.lastOkMs = millis();
   return true;

@@ -208,6 +208,10 @@ struct ZaiData {
   bool hasPctMcp;
   int  rMcp;           // minutes until the monthly MCP-tools quota resets
   bool hasRMcp;
+  int  pctWk;          // weekly cap (z.ai added it 2026-12-08); absent on a plan without one
+  bool hasPctWk;
+  int  rWk;            // minutes until the weekly cap resets
+  bool hasRWk;
 
   bool     valid;      // populated at least once by a successful push
   uint32_t lastOkMs;
@@ -217,6 +221,8 @@ struct ZaiData {
     r5h = 0; hasR5h = false;
     pctMcp = 0; hasPctMcp = false;
     rMcp = 0; hasRMcp = false;
+    pctWk = 0; hasPctWk = false;
+    rWk = 0; hasRWk = false;
     valid = false;
     lastOkMs = 0;
   }

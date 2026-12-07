@@ -112,6 +112,44 @@ static void drawZaiMeter(Arduino_GFX* gfx, int top, const char* label,
   gfx->print(line);
 }
 
+// Half-width card for the split bottom row (Week | MCP) when the daemon sent the weekly cap: the whole card's
+// look in a 110 px column with 14 px margins, label, size-4 right-aligned value, bar, right-aligned bare reset.
+// Near-copy of CopilotMode.cpp's drawCopilotHalf, per the file-by-file convention of these mode sources.
+static void drawZaiHalf(Arduino_GFX* gfx, int x, int top, const char* label,
+                        bool has, int pct, bool hasReset, int resetMins,
+                        bool full, bool growRight) {
+  const int w = 110, h = 82;
+  if (full) gfx->fillRoundRect(x, top, w, h, 8, C_PANEL);
+  gfx->setTextSize(2);
+  gfx->setTextColor(C_DIM, C_PANEL);
+  gfx->setCursor(x + 14, top + 6);
+  gfx->print(label);
+
+  int dispPct = has ? (pct > 99 ? 99 : (pct < 0 ? 0 : pct)) : 0;   // same 2-digit rule as the whole card
+  char pc[8];
+  if (has) snprintf(pc, sizeof(pc), "%2d%%", dispPct);
+  else     strlcpy(pc, " --", sizeof(pc));
+  gfx->setTextSize(4);
+  gfx->setTextColor((has && pct >= 100) ? C_RED : C_WHITE, C_PANEL);
+  gfx->setCursor(x + w - gfxTextW(pc, 4) - 14, top + 24);
+  gfx->print(pc);
+
+  int bx = x + 14, by = top + 56, bw = w - 28, bh = 8;
+  gfx->fillRoundRect(bx, by, bw, bh, bh / 2, C_BARBG);
+  int fw = has ? (int)(bw * constrain(pct, 0, 100) / 100.0f) : 0;
+  int fx = growRight ? (bx + bw - fw) : bx;
+  if (fw > 0) gfx->fillRoundRect(fx, by, fw, bh, bh / 2, pctColor(pct));
+
+  char rs[16];
+  if (hasReset) fmtReset(resetMins, rs, sizeof(rs));
+  else          strlcpy(rs, "--", sizeof(rs));
+  char rsPad[16];
+  snprintf(rsPad, sizeof(rsPad), "%7s", rs);
+  gfx->setTextSize(2);
+  gfx->setCursor(x + w - 14 - gfxTextW(rsPad, 2), top + 66);
+  gfx->print(rsPad);
+}
+
 static void drawZaiPage(Arduino_GFX* gfx, const ZaiData& z, bool full, bool growRight) {
   if (full) {
     gfx->fillScreen(C_BLACK);
@@ -139,8 +177,22 @@ static void drawZaiPage(Arduino_GFX* gfx, const ZaiData& z, bool full, bool grow
   // saying we know nothing about. Only reachable since the parsers started
   // clearing flags independently (an absent key now clears just that key), so
   // the two can disagree where before they were stuck together.
-  drawZaiMeter(gfx, 50,  "5h",  z.hasPct5h,  z.pct5h,  z.hasPct5h  && z.hasR5h,  z.r5h,  full, growRight);
-  drawZaiMeter(gfx, 138, "MCP", z.hasPctMcp, z.pctMcp, z.hasPctMcp && z.hasRMcp, z.rMcp, full, growRight);
+  // With the weekly cap (z.ai added it 2026-12-08): 5h whole card on top, Week | MCP halves below, the
+  // Copilot/Antigravity layout. Without it (older daemon, or a plan with no weekly cap) the original two whole
+  // cards. A layout change blanks the bottom row first: the whole card's panel would otherwise leave colour
+  // in the 4 px gap.
+  const bool split = z.hasPctWk;
+  static int8_t s_lastSplit = -1;
+  const bool cardsFull = full || (s_lastSplit != (int8_t)split);
+  s_lastSplit = (int8_t)split;
+  drawZaiMeter(gfx, 50,  "5h",  z.hasPct5h,  z.pct5h,  z.hasPct5h  && z.hasR5h,  z.r5h,  cardsFull, growRight);
+  if (split) {
+    if (cardsFull) gfx->fillRect(8, 138, 224, 82, C_BLACK);
+    drawZaiHalf(gfx, 8,   138, "Week", z.hasPctWk,  z.pctWk,  z.hasPctWk  && z.hasRWk,  z.rWk,  cardsFull, growRight);
+    drawZaiHalf(gfx, 122, 138, "MCP",  z.hasPctMcp, z.pctMcp, z.hasPctMcp && z.hasRMcp, z.rMcp, cardsFull, growRight);
+  } else {
+    drawZaiMeter(gfx, 138, "MCP", z.hasPctMcp, z.pctMcp, z.hasPctMcp && z.hasRMcp, z.rMcp, cardsFull, growRight);
+  }
 }
 
 // Same flip-clock overlay as UsageMode.cpp -- per explicit request, any
