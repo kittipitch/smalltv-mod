@@ -714,10 +714,10 @@ static void drawIndoorPage(Arduino_GFX* gfx, const WeatherData& w, const Setting
   drawRow(gfx, 116, 3, w.hasIndoorTempC ? C_WHITE : C_DIM, tempPart);
 
   // Humidity: mirrors the rain row's slot and color.
-  char hum[16] = "Hum --";
+  char hum[16] = "-- RH";
   if (w.hasIndoorHum) {
     int h = (int)lroundf(constrain(w.indoorHum, 0.0f, 100.0f));
-    snprintf(hum, sizeof(hum), "Hum %d%%", h);
+    snprintf(hum, sizeof(hum), "%d%% RH", h);
   }
   drawRow(gfx, 148, 3, w.hasIndoorHum ? C_SKY : C_DIM, hum);
 
