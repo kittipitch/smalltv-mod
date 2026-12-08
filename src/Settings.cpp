@@ -234,6 +234,7 @@ void Settings::setDefaults() {
 
   mode = DEFAULT_MODE;
   carouselSec = DEFAULT_CAROUSEL_SEC;
+  carouselDelaySec = 0;
   carouselUsage = carouselRadar = carouselAgenda = carouselAgenda2 = carouselWeather = carouselHourly = carouselForecast = carouselIndoor = carouselZai = carouselCodex = carouselCopilot = carouselAntigravity = carouselStatus = true;
   statusOfflineOnly = false;
   // Off by default: an empty album page is a black screen in the rotation, and
@@ -367,6 +368,7 @@ void settingsToJson(const Settings& s, JsonObject root, bool includeSecrets) {
                             : (s.mode == MODE_MOVIES)      ? "movies"
                             : "carousel";
   root["carouselSec"]       = s.carouselSec;
+  root["carouselDelaySec"]  = s.carouselDelaySec;
   root["carouselUsage"]     = s.carouselUsage;
   root["carouselRadar"]     = s.carouselRadar;
   root["carouselAgenda"]    = s.carouselAgenda;
@@ -495,6 +497,7 @@ void settingsApplyJson(Settings& s, JsonObjectConst root) {
            : MODE_CAROUSEL;
   }
   if (root["carouselSec"].is<int>())      s.carouselSec = constrain((int)root["carouselSec"], 5, 3600);
+  if (root["carouselDelaySec"].is<int>()) s.carouselDelaySec = constrain((int)root["carouselDelaySec"], 0, 900);
   if (root["carouselUsage"].is<bool>())   s.carouselUsage = root["carouselUsage"];
   if (root["carouselRadar"].is<bool>())   s.carouselRadar = root["carouselRadar"];
   if (root["carouselAgenda"].is<bool>())  s.carouselAgenda = root["carouselAgenda"];

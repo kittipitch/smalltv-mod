@@ -32,6 +32,7 @@
 #include "AntigravityMode.h"
 #include "StatusMode.h"
 #include "LuxBrightness.h"
+#include "CarouselDelay.h"
 #include "CalendarClient.h"   // zaiGet()/codexGet()/antigravityGet()/uptimeGet() for carouselHas()'s data-presence gate
 #endif
 #include "AlbumMode.h"
@@ -275,12 +276,42 @@ static uint32_t carouselDwellMs(const Settings& s, size_t real) {
   return d;
 }
 
+// Put the carousel on the shared wall clock plus this unit's delay (kitt44), so two units with the same pages and
+// different delays never show the same page. Runs ONLY at a slot boundary, when the page set changed under the
+// current page, and once after boot/NTP/delay change -- never mid-slot, so albumSecsToNextSlot() (which reads
+// g_carIdx + g_carSwitch) stays true. False = not applicable (no SNTP yet, no pages): caller keeps its own timer.
+static bool g_carResnap = true;
+static uint16_t g_carDelayApplied = 0xFFFF;
+static bool carouselSnap(const Settings& s) {
+  if (!clockSynced()) return false;
+  uint32_t dwell[kModeCount];
+  size_t at[kModeCount];
+  size_t n = 0;
+  for (size_t k = 0; k < kModeCount; k++) {
+    const size_t real = g_carOrder[k];
+    if (!carouselHas(s, kModes[real])) continue;
+    dwell[n] = carouselDwellMs(s, real) / 1000UL;
+    at[n++] = k;
+  }
+  size_t i = 0;
+  uint32_t into = 0;
+  if (!carouselPos((uint32_t)time(nullptr), s.carouselDelaySec, dwell, n, &i, &into)) return false;
+  if (at[i] != g_carIdx) {
+    g_carIdx = at[i];
+    kModes[g_carOrder[g_carIdx]]->wake(s);
+  }
+  g_carSwitch = millis() - into;
+  if (g_carSwitch == 0) g_carSwitch = 1;   // 0 means "not started" below
+  return true;
+}
+
 // Standalone Agenda page flip (agenda <-> agenda2 every carouselSec) -- state
 // for the logic inside activeMode(); see the comment there.
 static uint32_t g_soloSwitch = 0;
 static bool g_soloPage2 = false;
 
 static DisplayMode* activeMode(const Settings& s) {
+  if (s.mode != MODE_CAROUSEL) g_carResnap = true;   // re-entering the carousel: align to the wall clock again
   if (s.mode != MODE_CAL_AGENDA) {
     g_soloSwitch = 0;
     g_soloPage2 = false;
@@ -288,13 +319,20 @@ static DisplayMode* activeMode(const Settings& s) {
   if (s.mode == MODE_CAROUSEL && kModeCount > 0) {
     if (g_carSwitch == 0) g_carSwitch = millis();
     if (!carouselHas(s, kModes[g_carOrder[g_carIdx]])) {   // settings changed, or the page stopped qualifying
-      carouselNext(s);
-      g_carSwitch = millis();   // the next page gets its full dwell, not the dropped page's leftover
+      if (!carouselSnap(s)) {
+        carouselNext(s);
+        g_carSwitch = millis();   // the next page gets its full dwell, not the dropped page's leftover
+      }
     }
+    if (g_carDelayApplied != s.carouselDelaySec) { g_carDelayApplied = s.carouselDelaySec; g_carResnap = true; }
     uint32_t dwellMs = carouselDwellMs(s, g_carOrder[g_carIdx]);
-    if (millis() - g_carSwitch >= dwellMs) {
-      g_carSwitch = millis();
-      carouselNext(s);
+    const bool due = millis() - g_carSwitch >= dwellMs;
+    if (due || (g_carResnap && clockSynced())) {
+      g_carResnap = false;
+      if (!carouselSnap(s) && due) {   // no wall clock yet: today's boot-relative rotation
+        g_carSwitch = millis();
+        carouselNext(s);
+      }
     }
     return kModes[g_carOrder[g_carIdx]];
   }
@@ -712,6 +750,7 @@ void loop() {
       // has, which would skip a page the instant the link returned.
       g_offlineShown = false;
       g_carSwitch = millis();
+      g_carResnap = true;
       g_soloSwitch = millis();
       DisplayMode* back = activeMode(g_settings);
       if (back) back->wake(g_settings);

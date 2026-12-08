@@ -13,7 +13,7 @@ cpp = r'''
 #include <cstddef>
 #include <cstdint>
 enum { MODE_USAGE, MODE_CAL_AGENDA, MODE_CAL_AGENDA2, MODE_CAROUSEL };
-struct Settings { int mode = MODE_CAL_AGENDA; unsigned carouselSec = 5;
+struct Settings { int mode = MODE_CAL_AGENDA; unsigned carouselSec = 5; unsigned short carouselDelaySec = 0;
                   bool carouselAgenda2 = false; };
 struct DisplayMode { int mode, wakes = 0; int modeConst() const { return mode; }
                      void wake(const Settings&) { ++wakes; } };
@@ -29,6 +29,10 @@ bool carouselHas(const Settings& s, const DisplayMode* m) {
   return m != &second || (s.carouselAgenda2 && events.count > 3);
 }
 void carouselNext(const Settings&) {}
+// kitt44 wall-clock snap lives above the copied slice; this test never runs the carousel branch.
+bool g_carResnap = true; uint16_t g_carDelayApplied = 0xFFFF;
+bool clockSynced() { return false; }
+bool carouselSnap(const Settings&) { return false; }
 // main.cpp's carouselDwellMs() sits outside the copied slice; same rule for these modes
 // (no MODE_USAGE/MODE_STATUS doubling is exercised here).
 static uint32_t carouselDwellMs(const Settings& s, size_t) { return s.carouselSec * 1000UL; }

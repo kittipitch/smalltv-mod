@@ -114,6 +114,8 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
    </select>
    <div id="carouselRow">
     <label id="carouselLbl">Each page shows for (s)</label><input id="carouselSec" type="number" min="5" max="3600">
+    <label id="carouselDelayLbl">Carousel delay: <span id="cdVal">0</span> s</label><input id="carouselDelaySec" type="range" min="0" max="900" step="5" value="0" oninput="$('cdVal').textContent=this.value">
+    <small class="hint" id="carouselDelayHint">Shifts this screen along the page cycle. Total cycle = the sum of the page times (Usage counts double, Movies too if ticked). Set one screen to half of it and two screens never show the same page.</small>
     <div id="agendaWeekdayControl" class="chk" style="flex-direction:column;align-items:flex-start;gap:6px;margin:0"><div class="chk" style="margin:0"><input id="carouselAgenda2" type="checkbox" checked><label for="carouselAgenda2">Also show events 4-6 (page 2, right after page 1)</label></div><div class="chk" style="margin:0"><input id="calendarShowWeekday" type="checkbox" checked><label for="calendarShowWeekday">Show weekday</label></div><div class="chk" style="margin:0"><input id="calendarSoonFrame" type="checkbox" checked><label for="calendarSoonFrame">Frame events starting within the hour</label></div></div>
     <div id="carouselList"></div>
    </div>
@@ -704,6 +706,7 @@ function loadConfig(){return j('/api/config').then(function(c){C=c;
  sv('nightStart',ck.nightStart||'22:00'); sv('nightEnd',ck.nightEnd||'07:00');
  sv('nightLevel',ck.nightLevel!=null?ck.nightLevel:0); $('nlVal')&&($('nlVal').textContent=(ck.nightLevel!=null?ck.nightLevel:0));
  sv('carouselSec',c.carouselSec||60);
+ sv('carouselDelaySec',c.carouselDelaySec||0); $('cdVal')&&($('cdVal').textContent=(c.carouselDelaySec||0));
  carOrder=parseCarOrder(c.carouselOrder);
  renderCarouselList(c);
  // AFTER renderCarouselList(): it rebuilds the dropdown from carOrder, and a <select> silently drops a value
@@ -768,6 +771,7 @@ function collect(){
  var o={mode:gv('mode'),
   toneR:toneNum('toneR'), toneG:toneNum('toneG'), toneB:toneNum('toneB'), toneSat:toneNum('toneSat'),
   carouselSec:parseInt(gv('carouselSec'))||60,
+  carouselDelaySec:parseInt(gv('carouselDelaySec'))||0,
   carouselOrder:carOrder.join(','),
   carouselUsage:gc('carouselUsage'), carouselRadar:gc('carouselRadar'),
   carouselAgenda:gc('carouselAgenda'), carouselAgenda2:gc('carouselAgenda2'), carouselWeather:gc('carouselWeather'), carouselHourly:gc('carouselHourly'), carouselForecast:gc('carouselForecast'), carouselIndoor:gc('carouselIndoor'), carouselZai:gc('carouselZai'), carouselCodex:gc('carouselCodex'), carouselAntigravity:gc('carouselAntigravity'), carouselMovies:gc('carouselMovies'), moviesTheaters:gc('moviesTheaters'), moviesHome:gc('moviesHome'), animeMovies:gc('animeMovies'), animeSeries:gc('animeSeries'), animeEnglish:gc('animeEnglish'), animeMinScore:parseInt(gv('animeMinScore'),10)||75, moviesDouble:gc('moviesDouble'), carouselStatus:gc('carouselStatus'), statusOfflineOnly:gc('statusOfflineOnly'), carouselAlbum:gc('carouselAlbum'),
