@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the z.ai quota page from source with the installed GFX glyphs (kitt43 weekly card: 5h whole card on top, Week | MCP halves).
+"""Render the z.ai quota page from source with the installed GFX glyphs (kitt43 weekly card: 5h whole card on top, 7d | MCP halves).
 
 Run from the firmware checkout with Python + Pillow + a C++14 compiler; prints an artifact
 directory. No firmware build, device connection or OTA happens. Source-derived like
@@ -188,7 +188,7 @@ def find(rows, y, text=None, size=None):
 p0 = page_rows(0)
 assert find(p0, 16, "Z.AI"), "title"
 assert find(p0, 62, "5h"), "5h whole card label"
-assert find(p0, 144, "Week") and find(p0, 144, "MCP"), "Week | MCP half labels"
+assert find(p0, 144, "7d") and find(p0, 144, "MCP"), "7d | MCP half labels"
 assert [r for r in p0 if int(r[2]) == 60 and r[4].strip() == "0%" and r[3] == "5"], "5h value 0%"
 wk = [r for r in p0 if int(r[2]) == 162 and r[3] == "4"]
 assert sorted(r[4].strip() for r in wk) == ["7%", "99%"], ("half values (100 prints 99, red)", wk)
@@ -198,7 +198,7 @@ assert not [r for r in p0 if "Resets in" in r[4] and int(r[2]) >= 130], "no whol
 
 p1 = page_rows(1)
 assert find(p1, 148, "MCP") or [r for r in p1 if r[4].strip() == "MCP" and int(r[2]) >= 140], "legacy: MCP whole card"
-assert not find(p1, 144, "Week"), "legacy: no Week half"
+assert not find(p1, 144, "7d"), "legacy: no 7d half"
 p2 = page_rows(2)
 assert [r for r in p2 if r[4].strip() == "--"], "no data prints --"
 
@@ -230,5 +230,5 @@ cand_sheet.resize((1440, 480), Image.Resampling.NEAREST).save(output / "candidat
     "# z.ai weekly card preview\n\n"
     f"Candidate source SHA256: {hashlib.sha256(cand_src.encode()).hexdigest()}\n"
     f"Baseline (git HEAD) SHA256: {hashlib.sha256(base_src.encode()).hexdigest()}\n"
-    "PASS: weekly reading -> 5h whole card + Week | MCP halves; no weekly reading -> the original two whole cards.\n")
+    "PASS: weekly reading -> 5h whole card + 7d | MCP halves; no weekly reading -> the original two whole cards.\n")
 print(output)

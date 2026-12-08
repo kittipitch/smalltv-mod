@@ -112,7 +112,7 @@ static void drawZaiMeter(Arduino_GFX* gfx, int top, const char* label,
   gfx->print(line);
 }
 
-// Half-width card for the split bottom row (Week | MCP) when the daemon sent the weekly cap: the whole card's
+// Half-width card for the split bottom row (7d | MCP) when the daemon sent the weekly cap: the whole card's
 // look in a 110 px column with 14 px margins, label, size-4 right-aligned value, bar, right-aligned bare reset.
 // Near-copy of CopilotMode.cpp's drawCopilotHalf, per the file-by-file convention of these mode sources.
 static void drawZaiHalf(Arduino_GFX* gfx, int x, int top, const char* label,
@@ -177,7 +177,7 @@ static void drawZaiPage(Arduino_GFX* gfx, const ZaiData& z, bool full, bool grow
   // saying we know nothing about. Only reachable since the parsers started
   // clearing flags independently (an absent key now clears just that key), so
   // the two can disagree where before they were stuck together.
-  // With the weekly cap (z.ai added it 2026-12-08): 5h whole card on top, Week | MCP halves below, the
+  // With the weekly cap (z.ai added it 2026-12-08): 5h whole card on top, 7d | MCP halves below, the
   // Copilot/Antigravity layout. Without it (older daemon, or a plan with no weekly cap) the original two whole
   // cards. A layout change blanks the bottom row first: the whole card's panel would otherwise leave colour
   // in the 4 px gap.
@@ -188,7 +188,7 @@ static void drawZaiPage(Arduino_GFX* gfx, const ZaiData& z, bool full, bool grow
   drawZaiMeter(gfx, 50,  "5h",  z.hasPct5h,  z.pct5h,  z.hasPct5h  && z.hasR5h,  z.r5h,  cardsFull, growRight);
   if (split) {
     if (cardsFull) gfx->fillRect(8, 138, 224, 82, C_BLACK);
-    drawZaiHalf(gfx, 8,   138, "Week", z.hasPctWk,  z.pctWk,  z.hasPctWk  && z.hasRWk,  z.rWk,  cardsFull, growRight);
+    drawZaiHalf(gfx, 8,   138, "7d", z.hasPctWk,  z.pctWk,  z.hasPctWk  && z.hasRWk,  z.rWk,  cardsFull, growRight);
     drawZaiHalf(gfx, 122, 138, "MCP",  z.hasPctMcp, z.pctMcp, z.hasPctMcp && z.hasRMcp, z.rMcp, cardsFull, growRight);
   } else {
     drawZaiMeter(gfx, 138, "MCP", z.hasPctMcp, z.pctMcp, z.hasPctMcp && z.hasRMcp, z.rMcp, cardsFull, growRight);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """z.ai weekly card (kitt43). z.ai now reports a weekly cap besides the 5h window and the monthly MCP quota; the daemon
-sends it as pctWk/rWk. With it the page is the Copilot/Antigravity split: 5h whole card on top, Week | MCP halves below.
+sends it as pctWk/rWk. With it the page is the Copilot/Antigravity split: 5h whole card on top, 7d | MCP halves below.
 Without it (older daemon, or a plan with no weekly cap) the original two whole cards. Static check of the sources.
 Run from the repo root."""
 import re
@@ -27,7 +27,7 @@ assert "static void drawZaiHalf(" in zm, "half-width card missing"
 pg = zm[zm.index("static void drawZaiPage("):]
 pg = pg[:pg.index("\n}\n")]
 assert "z.hasPctWk" in pg, "layout must split on the weekly reading"
-assert re.search(r'drawZaiHalf\(gfx,\s*8,\s*138,\s*"Week"', pg) and re.search(r'drawZaiHalf\(gfx,\s*122,\s*138,\s*"MCP"', pg), "Week | MCP halves at y=138"
+assert re.search(r'drawZaiHalf\(gfx,\s*8,\s*138,\s*"7d"', pg) and re.search(r'drawZaiHalf\(gfx,\s*122,\s*138,\s*"MCP"', pg), "7d | MCP halves at y=138"
 assert re.search(r'drawZaiMeter\(gfx,\s*138,\s*"MCP"', pg), "fallback keeps the two whole cards"
 assert "s_lastSplit" in pg and "fillRect(8, 138, 224, 82" in pg, "a layout change must blank the bottom row"
 print("ok")
