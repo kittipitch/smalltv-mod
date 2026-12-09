@@ -19,7 +19,7 @@ static void check(const char* got, const char* want) {
   if (strcmp(got, want)) { printf("got '%s' want '%s'\n", got, want); assert(0); }
 }
 int main() {
-  assert(kTitleY == 4 && kTitlePitch == 18);   // keep the harness using every helper
+  assert(kTitleY == 8 && kTitlePitch == 18);   // keep the harness using every helper (kTitleY 4 -> 8: owner 2026-12-09)
   char up[64];
   strcpy(up, "Sousou no Frieren");
   upperAscii(up);
@@ -58,8 +58,8 @@ int main() {
   check(lines[1] + strlen(lines[1]) - 3, "...");                       // ends in "..."
 
   // Banner: only as tall as the lines in use, only as wide as each line's letters, inside the poster.
-  assert(titleBandRow(0, 2) && titleBandRow(0, 19) && !titleBandRow(0, 1) && !titleBandRow(0, 20));
-  assert(titleBandRow(1, 20) && titleBandRow(1, 37) && !titleBandRow(1, 19) && !titleBandRow(1, 38));
+  assert(titleBandRow(0, 6) && titleBandRow(0, 23) && !titleBandRow(0, 5) && !titleBandRow(0, 24));   // kTitleY 8: rows top-2 .. top+15
+  assert(titleBandRow(1, 24) && titleBandRow(1, 41) && !titleBandRow(1, 23) && !titleBandRow(1, 42));
   int x0, x1;
   titleBandX("TUNER", 160, &x0, &x1);
   assert(x0 == 88 && x1 == 152);

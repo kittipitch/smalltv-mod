@@ -121,7 +121,7 @@ static const char* seasonLabel(const uint8_t* t) {
 // yellow at the year's size: at most two centred lines of 20 characters (size 2 = 12 px a character on
 // 240 px), word-wrapped; a longer title ends in "..." on the second line. Returns the number of lines.
 // ---- title text
-static const int kTitleCols = 20, kTitleLines = 2, kTitleY = 4, kTitlePitch = 18;
+static const int kTitleCols = 20, kTitleLines = 2, kTitleY = 8, kTitlePitch = 18;
 static void upperAscii(char* s) {
   for (; *s; s++)
     if (*s >= 'a' && *s <= 'z') *s -= 32;

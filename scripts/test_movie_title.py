@@ -10,7 +10,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 cpp = (root / "src/features/movies/MoviesMode.cpp").read_text()
-code = cpp[cpp.index("static const int kTitleCols"):cpp.index("// Yellow with a 1 px black outline")]
+code = cpp[cpp.index("static const int kTitleCols"):cpp.index("// ---- end title text")]
 cases = {
     "Clayface": ["Clayface"],
     "One Battle After Another": ["One Battle After", "Another"],
@@ -19,7 +19,7 @@ cases = {
     "": [],
     "Exactly twenty chars": ["Exactly twenty chars"],
 }
-src = "#include <cstdio>\n#include <cstring>\n" + code + "int main(int c, char** v) {\n" \
+src = "#include <cstdio>\n#include <cstring>\n#include <cstdint>\n" + code + "int main(int c, char** v) {\n" \
       "  char out[kTitleLines][kTitleCols + 1]; int n = wrapTitle(v[1], out);\n" \
       "  for (int i = 0; i < n; i++) printf(\"%s|\\n\", out[i]);\n}\n"
 with tempfile.TemporaryDirectory() as d:
@@ -30,4 +30,9 @@ with tempfile.TemporaryDirectory() as d:
                                               check=True).stdout.splitlines()]
         assert got == want, (title, got, want)
         assert all(len(l) <= 20 for l in got), got
+# Title position (owner 2026-12-09: "too close to the top edge, lower it a tiny bit"): the first line's letters start
+# 8 px down, so the see-through band (2 px above the letters) clears the panel edge by 6 px. Was 4 / 2 px.
+import re
+m = re.search(r"kTitleY = (\d+)", cpp)
+assert m and int(m.group(1)) == 8, f"kTitleY must be 8, is {m and m.group(1)}"
 print("test_movie_title: OK")
