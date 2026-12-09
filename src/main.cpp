@@ -477,10 +477,15 @@ static uint8_t appEffectiveBrightness() {
   static uint8_t s_slider = 0;
   static float s_lux = -1.0f;      // log10f is soft-float on the ESP8266: recompute only when an input moved
   static int s_target = 0;
-  if (!(g_settings.luxBrightness && weatherLuxFresh(LUX_BR_FRESH_MS))) s_prev = -1;   // re-entry starts fresh
+  static uint16_t s_ref = 0;       // the "full brightness at" lux the cached target was computed with
+  static float s_ema = -1.0f;      // moving average of the pushed lux (cloud smoothing); -1 = none yet
+  static uint32_t s_emaMs = 0;
+  if (!(g_settings.luxBrightness && weatherLuxFresh(LUX_BR_FRESH_MS))) { s_prev = -1; s_ema = -1.0f; }   // re-entry starts fresh
   else {
-    float lux = weatherGet().indoorLux;
-    if (lux != s_lux || g_settings.brightness != s_slider) { s_lux = lux; s_target = luxBrightness(g_settings.brightness, lux); }
+    if (s_ema < 0.0f || millis() - s_emaMs >= LUX_SMOOTH_TICK_MS) { s_ema = luxSmooth(s_ema, weatherGet().indoorLux, LUX_SMOOTH_STEPS); s_emaMs = millis(); }
+    float lux = s_ema;
+    if (g_settings.luxRef != s_ref) { s_ref = g_settings.luxRef; s_lux = -1.0f; s_prev = -1; }   // moved ref applies at once, no hold
+    if (lux != s_lux || g_settings.brightness != s_slider) { s_lux = lux; s_target = luxBrightness(g_settings.brightness, lux, (float)g_settings.luxRef); }
     s_prev = luxHold(s_prev, s_target, s_slider != g_settings.brightness, luxHyst(g_settings.brightness));
     s_slider = g_settings.brightness;
     g_brSrc = "lux";

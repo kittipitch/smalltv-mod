@@ -139,6 +139,8 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
    <input id="brightness" type="range" min="0" max="100" oninput="brVal.textContent=this.value">
    <div class="chk"><input id="autoBrightness" type="checkbox"><label>Auto-brightness (light sensor on A0)</label></div>
    <div class="chk"><input id="luxBrightness" type="checkbox"><label>Follow room light (needs the daemon's indoor lux; the slider above is the maximum)</label></div>
+   <label id="luxRefLbl">Room light for full brightness: <span id="lrVal">35</span></label><input id="luxRef" type="range" min="5" max="200" step="5" value="35" oninput="lrVal.textContent=this.value">
+   <small class="hint">Only with "Follow room light". The screen reaches the brightness above when the room is this bright (lamp on), and dims below that. Lower it if the screen never gets fully bright; raise it if it reaches full too early.</small>
    <label>Orientation</label>
    <select id="rotation"><option value="0">0&deg;</option><option value="1">90&deg;</option>
     <option value="2">180&deg;</option><option value="3">270&deg;</option></select>
@@ -690,6 +692,7 @@ function loadConfig(){return j('/api/config').then(function(c){C=c;
  $('rotation').value=c.rotation;
  $('autoBrightness').checked=!!c.autoBrightness;
  $('luxBrightness').checked=!!c.luxBrightness;
+ sv('luxRef',c.luxRef||35); $('lrVal')&&($('lrVal').textContent=(c.luxRef||35));
  $('backlightInverted').checked=!!c.backlightInverted;
  setTone(c.toneR!=null?c.toneR:100, c.toneG!=null?c.toneG:100, c.toneB!=null?c.toneB:100, c.toneSat!=null?c.toneSat:100);
  // header chip = which chip this firmware was built for
@@ -779,6 +782,7 @@ function collect(){
   rotation:parseInt(gv('rotation')),
   autoBrightness:gc('autoBrightness'),
   luxBrightness:gc('luxBrightness'),
+  luxRef:parseInt(gv('luxRef'))||35,
   backlightInverted:gc('backlightInverted'),
   hostname:gv('hostname'), apSsid:gv('apSsid'), apPass:gv('apPass'),
   daemonIp:gv('daemonIp'),

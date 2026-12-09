@@ -153,6 +153,7 @@ struct Settings {
   uint8_t  brightness;        // 0..100 %
   bool     autoBrightness;    // use LDR on A0
   bool     luxBrightness;     // slider x room-light curve from the daemon-pushed indoorLux (needs no sensor on the unit)
+  uint16_t luxRef;            // lux that counts as "full brightness" for that curve (user slider, 5..200)
   bool     backlightInverted; // active-low backlight
   uint8_t  rotation;          // 0..3 screen orientation
 
