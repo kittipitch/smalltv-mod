@@ -37,20 +37,26 @@ int main() {
   assert(luxBrightness(100, 36.0f, 100.0f) == 83);
   // Slider 11, ref 35: lamp on (lux 34) = 11 (the level the owner picked), unlit daytime (lux 2) = 5.
   assert(luxBrightness(11, 34.0f, 35.0f) == 11 && luxBrightness(11, 2.0f, 35.0f) == 5);
-  // Smoothing (kitt45): exponential moving average of the pushed lux, one step per LUX_SMOOTH_TICK_MS, so a cloud
-  // passing does not make the screen pump. First sample is taken as-is (no ramp up from 0).
-  assert(luxSmooth(-1.0f, 30.0f, 18) == 30.0f);
-  assert(luxSmooth(30.0f, 30.0f, 18) == 30.0f);                       // steady light stays put
-  float e = 30.0f;                                                    // lamp on, a cloud (lux 5) for 3 ticks, then back
-  for (int i = 0; i < 3; i++) e = luxSmooth(e, 5.0f, 18);
-  assert(e > 26.0f && e < 30.0f);                                     // barely moved (30 s of dip against 3 min of average)
-  for (int i = 0; i < 3; i++) e = luxSmooth(e, 30.0f, 18);
-  assert(e > 26.0f && e < 30.0f);                                     // and it climbs back slowly, no jump either way
-  // A real change still arrives: lamp off (2) for 5 minutes (30 ticks) falls most of the way, never below the new level.
-  e = 30.0f;
-  for (int i = 0; i < 30; i++) { e = luxSmooth(e, 2.0f, 18); assert(e >= 2.0f); }
-  assert(e < 8.0f);
-  assert(LUX_SMOOTH_TICK_MS * LUX_SMOOTH_STEPS >= 120000UL && LUX_SMOOTH_TICK_MS * LUX_SMOOTH_STEPS <= 300000UL);  // 2..5 min
+  // Smoothing (kitt45): exponential moving average of the pushed lux, one step per LUX_SMOOTH_TICK_MS. The daemon only
+  // gets a new lux every 10 min (weather poll) and re-pushes it, so the window must span several of those: ~20 min,
+  // close to the 25 min average the floor-lamp script uses. First sample is taken as-is (no ramp up from 0).
+  assert(luxSmooth(-1.0f, 30.0f, LUX_SMOOTH_STEPS) == 30.0f);
+  assert(luxSmooth(30.0f, 30.0f, LUX_SMOOTH_STEPS) == 30.0f);          // steady light stays put
+  assert(LUX_SMOOTH_TICK_MS * LUX_SMOOTH_STEPS >= 900000UL && LUX_SMOOTH_TICK_MS * LUX_SMOOTH_STEPS <= 1800000UL);  // 15..30 min
+  const int hold = 600000 / LUX_SMOOTH_TICK_MS;                        // ticks in one 10-min held sample
+  float e = 30.0f;                                                     // lamp on, one 10-min sample reads a cloud (lux 5)
+  for (int i = 0; i < hold; i++) e = luxSmooth(e, 5.0f, LUX_SMOOTH_STEPS);
+  assert(e > 18.0f && e < 24.0f);                                      // the average barely moves...
+  assert(luxCurvePct(30.0f, 35.0f) - luxCurvePct(e, 35.0f) < 12);      // ...and the screen dips < 12 points of the slider
+  for (int i = 0; i < hold; i++) e = luxSmooth(e, 30.0f, LUX_SMOOTH_STEPS);
+  assert(e > 24.0f && e < 30.0f);                                      // next sample: back up, no jump either way
+  // A real change still arrives: lamp switched on (2 -> 30). After 10 min the screen is already past 75 % of the
+  // slider (the log curve), after 20 min past 85 %, and it never overshoots.
+  e = 2.0f;
+  for (int i = 0; i < hold; i++) e = luxSmooth(e, 30.0f, LUX_SMOOTH_STEPS);
+  assert(luxCurvePct(e, 35.0f) >= 75);
+  for (int i = 0; i < hold; i++) e = luxSmooth(e, 30.0f, LUX_SMOOTH_STEPS);
+  assert(luxCurvePct(e, 35.0f) >= 85 && e <= 30.0f);
   // Hold scales with the slider (kitt45): ~slider/20 points, 1..5. A fixed 5 froze the output at low sliders
   // (slider 14 spans only 3..14, so a bright room never moved it off 11).
   assert(luxHyst(100) == 5 && luxHyst(90) == 5 && luxHyst(50) == 3 && luxHyst(30) == 2);

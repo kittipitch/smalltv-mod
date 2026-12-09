@@ -28,9 +28,11 @@ static inline uint8_t luxBrightness(uint8_t slider, float lux, float ref) {
 
 // Smoothing (kitt45): the pushed lux jumps when a cloud passes or a lamp is switched, and the screen followed it
 // every push. An exponential moving average, one step per LUX_SMOOTH_TICK_MS with weight 1/steps, spreads that over
-// about steps * tick = 3 minutes. prev < 0 = no average yet: take the first sample as-is.
+// about steps * tick = 20 minutes. Long on purpose: the daemon's lux only changes every 10 min (weather poll), so a
+// cloud arrives as one held sample; 20 min keeps it to a dip of about one brightness step. Same idea as the 5-reading
+// (25 min) average the floor-lamp script on the home server uses. prev < 0 = no average yet: take the first sample as-is.
 #define LUX_SMOOTH_TICK_MS 10000UL
-#define LUX_SMOOTH_STEPS   18
+#define LUX_SMOOTH_STEPS   120
 
 static inline float luxSmooth(float prev, float lux, int steps) {
   if (!(lux > 0.0f)) lux = 0.0f;                       // also catches NaN
