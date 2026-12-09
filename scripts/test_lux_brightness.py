@@ -27,13 +27,22 @@ int main() {
   assert(luxBrightness(1, 0.0f) == 1);   // max(1, ..)
   assert(luxBrightness(0, 100.0f) == 0); // the owner chose off: stays off
   assert(luxBrightness(100, 36.0f) == 83);
-  // Hysteresis: hold within 4 points, move at 5, always move when the slider moved or nothing applied yet.
-  assert(luxHold(-1, 50, false) == 50);
-  assert(luxHold(50, 54, false) == 50);
-  assert(luxHold(50, 55, false) == 55);
-  assert(luxHold(50, 46, false) == 50);
-  assert(luxHold(50, 45, false) == 45);
-  assert(luxHold(50, 51, true) == 51);
+  // Hold scales with the slider (kitt45): ~slider/20 points, 1..5. A fixed 5 froze the output at low sliders
+  // (slider 14 spans only 3..14, so a bright room never moved it off 11).
+  assert(luxHyst(100) == 5 && luxHyst(90) == 5 && luxHyst(50) == 3 && luxHyst(30) == 2);
+  assert(luxHyst(14) == 1 && luxHyst(1) == 1 && luxHyst(0) == 1);
+  // Hysteresis: hold within hyst-1 points, move at hyst, always move when the slider moved or nothing applied yet.
+  assert(luxHold(-1, 50, false, 5) == 50);
+  assert(luxHold(50, 54, false, 5) == 50);   // slider 100 behaves exactly as before
+  assert(luxHold(50, 55, false, 5) == 55);
+  assert(luxHold(50, 46, false, 5) == 50);
+  assert(luxHold(50, 45, false, 5) == 45);
+  assert(luxHold(50, 51, true, 5) == 51);
+  // The reported case: slider 14, applied 11. Bright room (target 14) must now move it; same value holds.
+  assert(luxBrightness(14, 100.0f) == 14 && luxBrightness(14, 30.0f) == 11 && luxBrightness(14, 0.0f) == 3);
+  assert(luxHold(11, luxBrightness(14, 100.0f), false, luxHyst(14)) == 14);
+  assert(luxHold(11, luxBrightness(14, 10.0f), false, luxHyst(14)) == 9);
+  assert(luxHold(11, 11, false, luxHyst(14)) == 11);
 }
 '''
 with tempfile.TemporaryDirectory() as d:
@@ -57,6 +66,7 @@ assert i_night < i_lux < i_manual, "resolver order must be night > lux > manual"
 assert "weatherLuxFresh(" in fn, "must only apply while the pushed lux itself is fresh (own clock, not the PM-fed indoor clock)"
 cc = (root / "src/features/calendar/CalendarClient.cpp").read_text()
 assert "g_wxLuxOkMs = millis()" in cc and "bool weatherLuxFresh(" in cc, "lux needs its own freshness clock"
+assert "luxHold(s_prev, s_target, s_slider != g_settings.brightness, luxHyst(g_settings.brightness))" in m, "resolver must pass the slider-scaled hold"
 wp = (root / "src/WebPortal.cpp").read_text()
 assert 'o["br"]' in wp and 'o["brSrc"]' in wp, "effective brightness must be in /api/status"
 print("ok")

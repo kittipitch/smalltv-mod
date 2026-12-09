@@ -9,7 +9,7 @@
 #define LUX_BR_MIN   20      // curve floor, percent of the slider
 #define LUX_BR_REF   100.0f  // lux that maps to 100 % (the sensor under-reads, so deliberately low)
 #define LUX_BR_FRESH_MS 300000UL  // pushed lux older than this (daemon pushes every 30 s) = feeder gone: back to the slider
-#define LUX_BR_HYST  5       // hold the applied value inside this many points (no flicker on jitter)
+#define LUX_BR_HYST  5       // widest hold band, in points, at a slider near 100 (luxHyst() narrows it for low sliders)
 
 static inline uint8_t luxCurvePct(float lux) {
   if (!(lux > 0.0f)) lux = 0.0f;                       // also catches NaN
@@ -25,8 +25,15 @@ static inline uint8_t luxBrightness(uint8_t slider, float lux) {
   return (uint8_t)(v < 1 ? 1 : v);
 }
 
-// prev < 0 = nothing applied yet. A moved slider always applies at once.
-static inline int luxHold(int prev, int target, bool sliderMoved) {
-  if (prev >= 0 && !sliderMoved && abs(target - prev) < LUX_BR_HYST) return prev;
+// Hold band in brightness points, scaled with the slider (kitt45): about slider/20, clamped 1..5. A fixed 5 was right
+// near slider 100 but froze low sliders: slider 14 spans only 3..14, so a bright room could never move 11 up to 14.
+static inline int luxHyst(uint8_t slider) {
+  int h = (slider + 10) / 20;
+  return h < 1 ? 1 : (h > LUX_BR_HYST ? LUX_BR_HYST : h);
+}
+
+// prev < 0 = nothing applied yet. A moved slider always applies at once. Hold while |target-prev| < hyst.
+static inline int luxHold(int prev, int target, bool sliderMoved, int hyst) {
+  if (prev >= 0 && !sliderMoved && abs(target - prev) < hyst) return prev;
   return target;
 }

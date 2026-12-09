@@ -481,7 +481,7 @@ static uint8_t appEffectiveBrightness() {
   else {
     float lux = weatherGet().indoorLux;
     if (lux != s_lux || g_settings.brightness != s_slider) { s_lux = lux; s_target = luxBrightness(g_settings.brightness, lux); }
-    s_prev = luxHold(s_prev, s_target, s_slider != g_settings.brightness);
+    s_prev = luxHold(s_prev, s_target, s_slider != g_settings.brightness, luxHyst(g_settings.brightness));
     s_slider = g_settings.brightness;
     g_brSrc = "lux";
     return (uint8_t)s_prev;
