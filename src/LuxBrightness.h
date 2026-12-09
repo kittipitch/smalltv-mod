@@ -7,7 +7,7 @@
 #include <stdlib.h>
 
 #define LUX_BR_MIN   20      // curve floor, percent of the slider
-#define LUX_BR_REF_DEFAULT 35  // lux that maps to 100 % of the slider; the user can move it (Settings.luxRef). 35 = the owner's
+#define LUX_BR_REF_DEFAULT 35  // lux that maps to 100 % of the slider; the user can move it (Settings.luxRef). 35 = the home
                                // sensor: lamp on reads 30..34, max ~37 in 30 days. The old fixed value was 100 (still valid: ref 100).
 #define LUX_BR_FRESH_MS 300000UL  // pushed lux older than this (daemon pushes every 30 s) = feeder gone: back to the slider
 #define LUX_BR_HYST  5       // widest hold band, in points, at a slider near 100 (luxHyst() narrows it for low sliders)

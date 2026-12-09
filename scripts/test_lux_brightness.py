@@ -22,7 +22,7 @@ int main() {
   assert(luxCurvePct(100.0f, 100.0f) == 100);
   assert(luxCurvePct(5000.0f, 100.0f) == 100);   // saturates
   assert(luxCurvePct(36.0f, 100.0f) == 83);      // the 2026-09-01 reading from the script's comment
-  // ref 35 = the owner's real range (pi5 log, 30 days: lamp on 30..34, max ~37; unlit daytime reads 2).
+  // ref 35 = the home sensor's real range (30 days of lux log: lamp on 30..34, max ~37; unlit daytime reads 2).
   assert(luxCurvePct(0.0f, 35.0f) == 20 && luxCurvePct(2.0f, 35.0f) == 45 && luxCurvePct(10.0f, 35.0f) == 74);
   assert(luxCurvePct(30.0f, 35.0f) == 97 && luxCurvePct(34.0f, 35.0f) == 99);
   assert(luxCurvePct(35.0f, 35.0f) == 100 && luxCurvePct(50.0f, 35.0f) == 100);
