@@ -255,6 +255,10 @@ small.hint{display:block;color:var(--mut);margin-top:4px;font-size:12px}
      <small class="hint" style="margin:0">slider: Celsius | Fahrenheit — weather, forecast and hourly all convert</small></div>
     <div><label>Refresh every (s)</label><input id="calPoll" type="number" min="60" max="65535" step="60" placeholder="600"></div>
    </div>
+   <div class="row">
+    <div><label>Outdoor AQI source</label><select id="aqiSrc"><option value="waqi">WAQI (measured)</option><option value="om">Open-Meteo (estimated)</option></select>
+     <small class="hint">The small &ldquo;(N)&rdquo; after AQI on the weather page: the nearest WAQI station's reading, or Open-Meteo's model estimate. Falls back to the other when the chosen one is missing.</small></div>
+   </div>
    <small class="hint">Decimal degrees, e.g. <code>52.3676</code>, <code>4.9041</code>. Leave at 0/0 and the screen shows <b>SET LOCATION</b> instead of data. <b>Place label</b> is the heading shown on the weather page &mdash; it is filled in for you when you set a location, and it is the only name a device with no daemon can display. <b>Refresh</b> applies to the device's own fetching. Weather/AQI is fetched by the daemon while one is pushing; when pushes stop for 3 minutes this device fetches <a href="https://open-meteo.com" target="_blank">Open-Meteo</a> itself, so the screen keeps updating while your computer is off.</small>
   </div>
  </section>
@@ -737,6 +741,7 @@ function loadConfig(){return j('/api/config').then(function(c){C=c;
  var cal=c.calendar||{};
  var tf=$('tempF'); if(tf){tf.checked=cal.tempF===true;
    tempFSlide.style.background=tf.checked?'#2f7d4f':'var(--line)';tempFKnob.style.left=tf.checked?'35px':'3px';tempFLabel.textContent=tf.checked?'°F':'°C';}
+  var as=$('aqiSrc'); if(as) as.value=cal.aqiModel===true?'om':'waqi';
   sc('calendarShowWeekday',cal.showWeekday!==false); sc('calendarSoonFrame',cal.soonFrame!==false);
  sv('calLat',cal.lat); sv('calLon',cal.lon);
  sv('calPlace',cal.place||''); sv('calPoll',cal.weatherPollSec||600);
@@ -813,7 +818,7 @@ function collect(){
  }
  // calendar slice
  if($('calendar')){
-  o.calendar={tempF:gc('tempF'), showWeekday:gc('calendarShowWeekday'), soonFrame:gc('calendarSoonFrame'), lat:parseFloat(gv('calLat'))||0, lon:parseFloat(gv('calLon'))||0, place:gv('calPlace')||'', weatherPollSec:parseInt(gv('calPoll'))||600, ids:getCalIds(), colorIds:getCalColorIds()};
+  o.calendar={tempF:gc('tempF'), aqiModel:gv('aqiSrc')==='om', showWeekday:gc('calendarShowWeekday'), soonFrame:gc('calendarSoonFrame'), lat:parseFloat(gv('calLat'))||0, lon:parseFloat(gv('calLon'))||0, place:gv('calPlace')||'', weatherPollSec:parseInt(gv('calPoll'))||600, ids:getCalIds(), colorIds:getCalColorIds()};
  }
  return o;
 }

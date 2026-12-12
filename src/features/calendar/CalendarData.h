@@ -128,6 +128,14 @@ struct WeatherData {
   bool     hasPm25;
   bool     hasAqi;
   bool     hasAqiNow;
+  // Per-source outdoor "now" AQI (daemon push, 2026-12-12): aqiWaqi = nearest WAQI station
+  // (measured), aqiOpenMeteo = Open-Meteo model estimate. The weather page shows the source picked
+  // in the web UI (CalendarSettings::aqiModel), falling back to the other one, then aqiNow.
+  // See AqiSource.h. Old daemons and the device's own fallback fetch never set these.
+  int      aqiWaqi;
+  int      aqiOpenMeteo;
+  bool     hasAqiWaqi;
+  bool     hasAqiOpenMeteo;
 
   // Indoor air (home_aqi SDS011 laser PM + mi-purifier temp/hum), fed ONLY by
   // the daemon push -- the device's own fetch never produces these, so they
@@ -176,6 +184,7 @@ struct WeatherData {
     uvIndex = 0; hasUvIndex = false;
     isDay = true; hasIsDay = false;
     pm25 = 0; aqi = 0; aqiNow = 0; hasPm25 = hasAqi = hasAqiNow = false;
+    aqiWaqi = 0; aqiOpenMeteo = 0; hasAqiWaqi = hasAqiOpenMeteo = false;
     indoorPm25 = 0; indoorAqi = 0; indoorTempC = 0; indoorHum = 0; indoorLux = 0;
     hasIndoorPm25 = hasIndoorAqi = hasIndoorTempC = hasIndoorHum = hasIndoorLux = false;
     city[0] = 0; hasCity = false;

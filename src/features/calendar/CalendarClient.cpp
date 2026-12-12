@@ -159,6 +159,7 @@ static void weatherFilter(JsonDocument& f) {
   f["ok"] = true; f["tempC"] = true; f["precipPct"] = true;
   f["weatherCode"] = true; f["uvIndex"] = true; f["isDay"] = true;
   f["pm25"] = true; f["aqi"] = true; f["aqiNow"] = true; f["city"] = true;
+  f["aqiWaqi"] = true; f["aqiOpenMeteo"] = true;   // per-source outdoor AQI, see AqiSource.h
   // Indoor air: daemon-only fields (home_aqi SDS011 + mi purifier), see
   // WeatherData. The filter must name them or deserializeJson drops them.
   f["indoorAqi"] = true; f["indoorPm25"] = true; f["indoorTempC"] = true; f["indoorHum"] = true;
@@ -187,6 +188,8 @@ bool weatherApply(const String& body) {
   bool gotPm = doc["pm25"].is<float>() || doc["pm25"].is<int>();
   bool gotAqi = doc["aqi"].is<int>();
   bool gotAqiNow = doc["aqiNow"].is<int>();
+  bool gotAqiWaqi = doc["aqiWaqi"].is<int>();
+  bool gotAqiOm = doc["aqiOpenMeteo"].is<int>();
   // Indoor air: daemon-only (home_aqi SDS011 + mi purifier), pushed merged
   // into the same payload. Included in the "carried nothing" guard below so
   // an indoor-only push still counts as an update.
@@ -199,6 +202,7 @@ bool weatherApply(const String& body) {
   bool gotForecast = doc["forecast"].is<JsonArrayConst>();
   bool gotHourly = doc["hourly"].is<JsonArrayConst>();
   if (!gotTemp && !gotPrecip && !gotCode && !gotUv && !gotPm && !gotAqi && !gotAqiNow &&
+      !gotAqiWaqi && !gotAqiOm &&
       !gotIndoorAqi && !gotIndoorPm && !gotIndoorT && !gotIndoorH && !gotIndoorL &&
       !gotCity && !gotForecast && !gotHourly) return false;
 
@@ -217,6 +221,15 @@ bool weatherApply(const String& body) {
   if (gotPm)     { g_weather.pm25 = doc["pm25"].as<float>(); g_weather.hasPm25 = true; }
   if (gotAqi)    { g_weather.aqi = doc["aqi"].as<int>(); g_weather.hasAqi = true; }
   if (gotAqiNow) { g_weather.aqiNow = doc["aqiNow"].as<int>(); g_weather.hasAqiNow = true; }
+  // Per-source values: a push that carries ANY outdoor "now" AQI field restates which sources it
+  // has, so a station that dropped out does not leave a stale WAQI number on screen (the has* flags
+  // otherwise persist across pushes). A push with no AQI field at all leaves them alone.
+  if (gotAqiNow || gotAqiWaqi || gotAqiOm) {
+    g_weather.hasAqiWaqi = gotAqiWaqi;
+    g_weather.hasAqiOpenMeteo = gotAqiOm;
+    if (gotAqiWaqi) g_weather.aqiWaqi = constrain(doc["aqiWaqi"].as<int>(), 0, 500);
+    if (gotAqiOm)   g_weather.aqiOpenMeteo = constrain(doc["aqiOpenMeteo"].as<int>(), 0, 500);
+  }
   // constrain() guards: values come straight off a home_aqi log column, the
   // same trust level as pm25 above (its guard was added for exactly this).
   if (gotIndoorAqi) { g_weather.indoorAqi   = constrain(doc["indoorAqi"].as<int>(),   0, 500);      g_weather.hasIndoorAqi = true; }
@@ -1089,7 +1102,12 @@ snprintf(url, sizeof(url),
       if (c["pm2_5"].is<float>()) {
         g_weather.pm25 = c["pm2_5"]; g_weather.hasPm25 = true; gotAqVals = true;
         int a = wxAqiFromPm25(g_weather.pm25);
-        if (a >= 0) { g_weather.aqiNow = a; g_weather.hasAqiNow = true; }
+        if (a >= 0) {
+          g_weather.aqiNow = a; g_weather.hasAqiNow = true;
+          // Own fetch = the daemon went quiet: its per-source values are stale now, so drop them
+          // and let the source pick fall through to this fresh aqiNow (AqiSource.h).
+          g_weather.hasAqiWaqi = false; g_weather.hasAqiOpenMeteo = false;
+        }
       }
       if (c["us_aqi"].is<float>() || c["us_aqi"].is<int>()) { g_weather.aqi = c["us_aqi"]; g_weather.hasAqi = true; gotAqVals = true; }
     }

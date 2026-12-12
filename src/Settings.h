@@ -58,6 +58,8 @@ struct ClockSettings {
 struct CalendarSettings {
   bool     showWeekday;    // agenda weekday prefix; shared by both pages
   bool     tempF;          // weather pages draw Fahrenheit (converted from the pushed Celsius) instead of Celsius
+  bool     aqiModel;       // outdoor "now" AQI source: false = WAQI station (measured, default), true = Open-Meteo
+                           // (model estimate); each falls back to the other, then aqiNow (features/calendar/AqiSource.h)
   bool     soonFrame;      // frame the card of an event starting within the hour (the bell is always drawn)
   float    lat;            // weather/AQ location (0,0 = not set yet)
   float    lon;

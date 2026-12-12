@@ -5,6 +5,7 @@
 #include "CalendarWeekday.h"
 #include "Clock.h"
 #include "WeatherIcons.h"
+#include "AqiSource.h"
 
 CalendarAgendaMode   g_calendarAgendaMode;
 CalendarAgendaMode2  g_calendarAgendaMode2;
@@ -610,7 +611,7 @@ static int wxSigAqi(const int& a, bool has) { return has ? (a < 0 ? 0 : (a > 500
 // prints (header city, icon, condition+UV row, temp, rain, AQI(+now),
 // PM 2.5). Settings-driven text (place/lat/lon) is NOT hashed: a settings
 // save calls invalidate(), which forces one repaint anyway.
-static uint32_t weatherPageSig(const WeatherData& w) {
+static uint32_t weatherPageSig(const WeatherData& w, bool aqiModel) {
   uint32_t h = kFnvBasis;
   h = sigBool(h, w.valid); h = sigBool(h, w.forecastError); h = sigBool(h, w.aqError);
   h = sigStr(h, w.hasCity ? w.city : "");
@@ -620,7 +621,11 @@ static uint32_t weatherPageSig(const WeatherData& w) {
   h = sigBool(h, w.hasUvIndex);     h = sigInt(h, wxSigUv(w.uvIndex));
   h = sigBool(h, w.hasIsDay);       h = sigBool(h, w.isDay);
   h = sigBool(h, w.hasAqi);         h = sigInt(h, wxSigAqi(w.aqi, w.hasAqi));
-  h = sigBool(h, w.hasAqiNow);      h = sigInt(h, wxSigAqi(w.aqiNow, w.hasAqiNow));
+  // The parenthetical "now" AQI: hash the value actually drawn (the source picked in the web UI,
+  // AqiSource.h), so a change in either per-source value repaints only when it is the one shown.
+  { int an = 0; bool han = aqiPickNow(aqiModel, w.hasAqiWaqi, w.aqiWaqi, w.hasAqiOpenMeteo, w.aqiOpenMeteo,
+                                      w.hasAqiNow, w.aqiNow, &an);
+    h = sigBool(h, han);            h = sigInt(h, han ? an : 0); }
   h = sigBool(h, w.hasPm25);        h = sigInt(h, wxSigPm(w.pm25));
   h = sigBool(h, w.hasForecast);
   return h;
@@ -1003,13 +1008,14 @@ static void drawWeatherPage(Arduino_GFX* gfx, const WeatherData& w, const Settin
   // dim placeholder "AQI --" would be exactly that same contradiction, in
   // reverse -- reachable, since aqiNow's computation is independent of
   // whether Open-Meteo's own us_aqi came back in the same poll.
-  if (w.hasAqi && w.hasAqiNow) {
-    // Same UB guard as every other daemon-pushed field on this page:
-    // aqiNow is already clamped to python-aqi's 0-500 range server-side,
-    // but re-clamp here too since /api/weather can be hit directly.
-    int aqiN = w.aqiNow;
-    if (aqiN < 0) aqiN = 0;
-    if (aqiN > 500) aqiN = 500;
+  // Which "now" value: the outdoor AQI source picked in the web UI (WAQI measured, or
+  // Open-Meteo estimated), falling back to the other source, then the old aqiNow --
+  // AqiSource.h. aqiPickNow() also re-clamps to 0..500 (the same UB guard as every
+  // other daemon-pushed field on this page, since /api/weather can be hit directly).
+  int aqiN = 0;
+  const bool hasNowPick = aqiPickNow(s.calendar.aqiModel, w.hasAqiWaqi, w.aqiWaqi,
+                                     w.hasAqiOpenMeteo, w.aqiOpenMeteo, w.hasAqiNow, w.aqiNow, &aqiN);
+  if (w.hasAqi && hasNowPick) {
     char nowBuf[10];
     snprintf(nowBuf, sizeof(nowBuf), " (%d)", aqiN);
     uint16_t nowColor = (aqiN <= 50)  ? C_AQI_GOOD :
@@ -1185,7 +1191,7 @@ void CalendarWeatherMode::service(const Settings& s) {
   // renderGen alone fires on every ~30 s daemon push, identical data or
   // not, which the panel shows as constant flicker. wxRenderedOk_ is kept
   // (updated, no longer load-bearing) as a record of the last gen seen.
-  const uint32_t sig = weatherPageSig(w);
+  const uint32_t sig = weatherPageSig(w, s.calendar.aqiModel);
   if (sig != wxSig_) { wxSig_ = sig; wxRenderedOk_ = w.renderGen; needRender_ = true; }
   if (needRender_) {
     Arduino_GFX* gfx = gfxDev();
