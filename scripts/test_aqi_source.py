@@ -101,4 +101,9 @@ assert mode.count("hourAqiShown(") >= 4 and mode.count("dayAqiShown(") >= 3   # 
 assert "aqi < 0" not in mode.split("static bool g_fcPreferModel")[1].split("hourlyPageSig")[0]
 assert "g_fcPreferModel = s.calendar.aqiModel" in mode
 print("ok forecast per-source AQI")
+# Self-fetch (the device's own Open-Meteo path when the daemon is silent) must reset the WAQI fields on every
+# forecast day and hour it rebuilds, or a WAQI unit shows a stale pushed day over fresh Open-Meteo data.
+assert "f.aqiW = 0; f.hasAqiW = false; f.srcAware = false;" in client
+assert "hh.aqiW = 0; hh.hasAqiW = false; hh.srcAware = false;" in client
+print("ok self-fetch resets WAQI fields")
 

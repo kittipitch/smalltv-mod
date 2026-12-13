@@ -983,6 +983,7 @@ static void wxStepForecast(const Settings& s) {
         f.precip = (i < pp.size() && (pp[i].is<float>() || pp[i].is<int>()))
                        ? (int)pp[i].as<float>() : -1;
         f.aqi    = 0; f.hasAqi = false;   // no per-day AQI without the extra call
+        f.aqiW = 0; f.hasAqiW = false; f.srcAware = false;   // self-fetch has no WAQI: never keep a pushed day's
         n++;
       }
       // Publish the parsed days ONLY on the success branch. Assigning fcCount here
@@ -1022,6 +1023,7 @@ static void wxStepForecast(const Settings& s) {
           hh.hasIsDay = (i < hid.size() && (hid[i].is<int>() || hid[i].is<float>()));
           hh.isDay = hh.hasIsDay ? (hid[i].as<int>() != 0) : true;
           hh.hasAqi = false;   // the AQF step fills these from its own fetch
+          hh.aqiW = 0; hh.hasAqiW = false; hh.srcAware = false;   // self-fetch has no WAQI (old-daemon behaviour)
           strlcpy(g_wxHourKeys[hn], t, sizeof(g_wxHourKeys[hn]));
           if (g_wxHourKeys[hn][strlen(g_wxHourKeys[hn])-2] == ':')
             g_wxHourKeys[hn][strlen(g_wxHourKeys[hn])-3] = '\0';  // "...THH:MM" -> "...THH"
