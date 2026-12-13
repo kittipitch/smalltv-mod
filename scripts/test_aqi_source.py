@@ -37,6 +37,22 @@ int main() {
   assert(pick(true, false, 0, true, -3, false, 0) == 0);
   // A null out pointer must not crash; the bool still reports availability.
   assert(aqiPickNow(false, true, 1, false, 0, false, 0, nullptr));
+  // Forecast/hourly AQI (2026-12-13): with WAQI selected EVERY AQI is WAQI. WAQI publishes only a daily
+  // forecast, so an hour (or a day WAQI lacks) shows a dash, never the Open-Meteo number.
+  int f = -1;
+  // source-aware daemon (aqiWaqi key present), WAQI selected: WAQI value, or none when the key was null
+  assert(aqiPickFc(false, true, 40, true, true, 157, &f) && f == 157);
+  assert(!aqiPickFc(false, true, 40, true, false, 0, &f));
+  // Open-Meteo selected: the model value (the old "aqi" field), no WAQI fallback
+  assert(aqiPickFc(true, true, 40, true, true, 157, &f) && f == 40);
+  assert(!aqiPickFc(true, false, 0, true, true, 157, &f));
+  // old daemon (no aqiWaqi key): nothing to compare against, keep showing the old "aqi" either way
+  assert(aqiPickFc(false, true, 40, false, false, 0, &f) && f == 40);
+  assert(aqiPickFc(true, true, 40, false, false, 0, &f) && f == 40);
+  assert(!aqiPickFc(false, false, 0, false, false, 0, &f));
+  // clamped like every other AQI
+  assert(aqiPickFc(false, false, 0, true, true, 900, &f) && f == 500);
+  assert(aqiPickFc(false, true, 1, true, true, 5, nullptr));
   return 0;
 }
 '''
@@ -72,3 +88,17 @@ assert 'id="aqiSrc"' in ui, "the select exists"
 assert "aqiModel:" in ui, "collect sends it"
 assert "$('aqiSrc')" in ui, "load applies it"
 print("test_aqi_source: OK")
+
+# Forecast/hourly per-source AQI wiring (2026-12-13): the filter keeps aqiWaqi on forecast and hourly
+# entries, the parser records it (key present = source-aware daemon), and the three AQI draws plus both
+# page signatures go through aqiPickFc with the web-UI source.
+assert 'fc["aqiWaqi"] = true' in client and 'hh["aqiWaqi"] = true' in client
+assert 'day["aqiWaqi"]' in client and 'hour["aqiWaqi"]' in client
+assert "srcAware" in data and "hasAqiW" in data
+# helpers wrap aqiPickFc; call sites: hourly sig + 2 hourly draws, forecast sig + 1 forecast draw
+assert mode.count("aqiPickFc(") == 2, mode.count("aqiPickFc(")
+assert mode.count("hourAqiShown(") >= 4 and mode.count("dayAqiShown(") >= 3   # def + 3 uses / def + 2 uses
+assert "aqi < 0" not in mode.split("static bool g_fcPreferModel")[1].split("hourlyPageSig")[0]
+assert "g_fcPreferModel = s.calendar.aqiModel" in mode
+print("ok forecast per-source AQI")
+

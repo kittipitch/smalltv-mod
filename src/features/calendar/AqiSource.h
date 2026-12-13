@@ -31,3 +31,26 @@ static inline bool aqiPickNow(bool preferModel,
   if (out) *out = aqiClamp500(v);
   return true;
 }
+
+// Forecast/hourly AQI (2026-12-13, owner: "if I select WAQI we use that for every AQI"). Each forecast day
+// and hour carries "aqi" (Open-Meteo model) and, from a source-aware daemon, "aqiWaqi" (WAQI's daily
+// forecast max; null for an hour, since WAQI publishes no hourly forecast, or for a day it lacks).
+// srcAware = the aqiWaqi KEY was present (even null). WAQI selected + source-aware: show WAQI or nothing
+// (a dash), never the Open-Meteo number under a WAQI setting. Open-Meteo selected, or an old daemon that
+// never sends aqiWaqi: the old "aqi" field, exactly as before. Returns false = show "--".
+static inline bool aqiPickFc(bool preferModel,
+                             bool hasModel, int model,
+                             bool srcAware, bool hasWaqi, int waqi,
+                             int* out) {
+  int v;
+  if (preferModel || !srcAware) {
+    if (!hasModel) return false;
+    v = model;
+  } else {
+    if (!hasWaqi) return false;
+    v = waqi;
+  }
+  if (out) *out = aqiClamp500(v);
+  return true;
+}
+

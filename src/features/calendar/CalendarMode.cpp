@@ -765,6 +765,17 @@ static uint32_t indoorPageSig(const WeatherData& w) {
   return h;
 }
 
+// Which source the forecast/hourly AQI cells show (web-UI "Outdoor AQI source"), refreshed by each forecast
+// page's service() before it hashes or draws. WAQI selected = WAQI's daily forecast or a dash; see
+// AqiSource.h aqiPickFc.
+static bool g_fcPreferModel = false;
+static inline bool hourAqiShown(const HourFc& r, int* out) {
+  return aqiPickFc(g_fcPreferModel, r.hasAqi, r.aqi, r.srcAware, r.hasAqiW, r.aqiW, out);
+}
+static inline bool dayAqiShown(const ForecastDay& d, int* out) {
+  return aqiPickFc(g_fcPreferModel, d.hasAqi, d.aqi, d.srcAware, d.hasAqiW, d.aqiW, out);
+}
+
 // hourly page: hcCount + the rows drawHourlyPage() prints (the empty-page
 // branch flips on hcCount, isDay/hasIsDay pick sun vs moon per row).
 static uint32_t hourlyPageSig(const WeatherData& w) {
@@ -778,8 +789,8 @@ static uint32_t hourlyPageSig(const WeatherData& w) {
     h = sigInt(h, r.code);
     h = sigInt(h, r.temp < -99 ? -99 : (r.temp > 199 ? 199 : r.temp));
     h = sigInt(h, wxSigPrecip(r.precip));
-    h = sigInt(h, wxSigAqi(r.aqi, r.hasAqi));
-    h = sigBool(h, r.hasAqi); h = sigBool(h, r.isDay); h = sigBool(h, r.hasIsDay);
+    { int a = 0; const bool ha = hourAqiShown(r, &a); h = sigBool(h, ha); h = sigInt(h, ha ? a : 0); }
+    h = sigBool(h, r.isDay); h = sigBool(h, r.hasIsDay);
   }
   return h;
 }
@@ -799,8 +810,7 @@ static uint32_t forecastPageSig(const WeatherData& w) {
     h = sigInt(h, d.hi < -99 ? -99 : (d.hi > 199 ? 199 : d.hi));
     h = sigInt(h, d.lo < -99 ? -99 : (d.lo > 199 ? 199 : d.lo));
     h = sigInt(h, wxSigPrecip(d.precip));
-    h = sigInt(h, wxSigAqi(d.aqi, d.hasAqi));
-    h = sigBool(h, d.hasAqi);
+    { int a = 0; const bool ha = dayAqiShown(d, &a); h = sigBool(h, ha); h = sigInt(h, ha ? a : 0); }
   }
   return h;
 }
@@ -1326,8 +1336,8 @@ static void drawForecastPage(Arduino_GFX* gfx, const WeatherData& w, bool tempF)
 
     char aqiBuf[6];
     uint16_t aqiColor;
-    if (d.hasAqi) {
-      int aqiV = d.aqi; if (aqiV < 0) aqiV = 0; if (aqiV > 500) aqiV = 500;
+    int aqiV = 0;
+    if (dayAqiShown(d, &aqiV)) {
       snprintf(aqiBuf, sizeof(aqiBuf), "%d", aqiV);
       aqiColor = (aqiV <= 50)  ? C_AQI_GOOD :
                  (aqiV <= 100) ? C_AQI_MODERATE :
@@ -1364,7 +1374,7 @@ void CalendarHourlyMode::invalidate(const Settings& s) {
 }
 
 void CalendarHourlyMode::service(const Settings& s) {
-  (void)s;
+  g_fcPreferModel = s.calendar.aqiModel;
   const WeatherData& w = weatherGet();
   // Same flicker fix as the current-weather page: repaint only when this
   // page's drawn content (hourlyPageSig()) moves, not on every renderGen
@@ -1423,8 +1433,8 @@ static void drawHourlyPage(Arduino_GFX* gfx, const WeatherData& w, bool tempF) {
     const HourFc& h = w.hc[i];
     char b[6];
     int l = 14 + gfxTextW(i == 0 ? "Next" : "00h", 2) - 2;     // hour label (row 0 says "Next")
-    if (h.hasAqi) {
-      int a = h.aqi; if (a < 0) a = 0; if (a > 500) a = 500;
+    int a = 0;
+    if (hourAqiShown(h, &a)) {
       snprintf(b, sizeof(b), "%d", a);
     } else strlcpy(b, "--", sizeof(b));
     int la = 14 + gfxTextW(b, 3) - 3;
@@ -1508,8 +1518,8 @@ static void drawHourlyPage(Arduino_GFX* gfx, const WeatherData& w, bool tempF) {
     // AQI: the bottom line's left item, size 3, severity colour (the forecast page's scale)
     char aqiBuf[6];
     uint16_t aqiColor;
-    if (h.hasAqi) {
-      int aqiV = h.aqi; if (aqiV < 0) aqiV = 0; if (aqiV > 500) aqiV = 500;
+    int aqiV = 0;
+    if (hourAqiShown(h, &aqiV)) {
       snprintf(aqiBuf, sizeof(aqiBuf), "%d", aqiV);
       aqiColor = (aqiV <= 50)  ? C_AQI_GOOD :
                  (aqiV <= 100) ? C_AQI_MODERATE :
@@ -1549,7 +1559,7 @@ void CalendarForecastMode::invalidate(const Settings& s) {
 }
 
 void CalendarForecastMode::service(const Settings& s) {
-  (void)s;
+  g_fcPreferModel = s.calendar.aqiModel;
   const WeatherData& w = weatherGet();
   // Same flicker fix as the current-weather page: repaint only when this
   // page's drawn content (forecastPageSig()) moves, not on every renderGen

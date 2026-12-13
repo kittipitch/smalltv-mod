@@ -169,10 +169,10 @@ static void weatherFilter(JsonDocument& f) {
   // semantics for arrays (not one filter entry per real array index).
   JsonObject fc = f["forecast"].add<JsonObject>();
   fc["day"] = true; fc["code"] = true; fc["hi"] = true; fc["lo"] = true;
-  fc["precip"] = true; fc["aqi"] = true;
+  fc["precip"] = true; fc["aqi"] = true; fc["aqiWaqi"] = true;   // per-source forecast AQI, see AqiSource.h
   JsonObject hh = f["hourly"].add<JsonObject>();
   hh["time"] = true; hh["code"] = true; hh["temp"] = true;
-  hh["precip"] = true; hh["aqi"] = true; hh["isDay"] = true;
+  hh["precip"] = true; hh["aqi"] = true; hh["isDay"] = true; hh["aqiWaqi"] = true;
 }
 
 bool weatherApply(const String& body) {
@@ -272,6 +272,9 @@ bool weatherApply(const String& body) {
       } else {
         g_weather.hc[n].hasAqi = false;
       }
+      g_weather.hc[n].srcAware = hour.containsKey("aqiWaqi");
+      g_weather.hc[n].hasAqiW = hour["aqiWaqi"].is<int>();
+      g_weather.hc[n].aqiW = g_weather.hc[n].hasAqiW ? hour["aqiWaqi"].as<int>() : 0;
       g_weather.hc[n].hasIsDay = hour["isDay"].is<int>() || hour["isDay"].is<bool>();
       g_weather.hc[n].isDay = g_weather.hc[n].hasIsDay ? (hour["isDay"].as<int>() != 0) : true;
       n++;
@@ -304,6 +307,9 @@ bool weatherApply(const String& body) {
       } else {
         g_weather.fc[n].hasAqi = false;
       }
+      g_weather.fc[n].srcAware = day.containsKey("aqiWaqi");
+      g_weather.fc[n].hasAqiW = day["aqiWaqi"].is<int>();
+      g_weather.fc[n].aqiW = g_weather.fc[n].hasAqiW ? day["aqiWaqi"].as<int>() : 0;
       n++;
     }
     g_weather.fcCount = n;

@@ -79,6 +79,9 @@ struct HourFc {
   int  precip;    // precipitation probability for that hour, %
   int  aqi;       // US AQI from that hour's PM2.5 (same algorithm as aqiNow)
   bool hasAqi;    // independently optional: an hour with no PM2.5 reading omits it
+  int  aqiW;      // WAQI's value for this hour (daemon key "aqiWaqi"); WAQI has no hourly forecast, so null
+  bool hasAqiW;   // (a dash when WAQI is the selected source); see AqiSource.h aqiPickFc
+  bool srcAware;  // the aqiWaqi KEY was present: a daemon that speaks per-source forecasts
   bool isDay;     // Open-Meteo's own per-hour daylight answer (same source as
   bool hasIsDay;  // WeatherData.isDay); absent = draw the sun, never a clock guess
 };
@@ -96,6 +99,9 @@ struct ForecastDay {
                    // (daemon-side, same algorithm as WeatherData.aqiNow) --
                    // independently optional, see hasAqi below
   bool hasAqi;
+  int  aqiW;      // WAQI's daily forecast max for this date (key "aqiWaqi"), when the daemon sent it
+  bool hasAqiW;
+  bool srcAware;  // the aqiWaqi KEY was present (null = WAQI has no such day); see AqiSource.h aqiPickFc
 };
 
 struct WeatherData {
