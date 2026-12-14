@@ -1,0 +1,1 @@
+user: "just switch left/middle column" (quoted in source comment: owner 2026-10-27 "just switch left/middle column") ; user: "switch back to middle" → assistant: "Reading as: icon + word back to middle, keep gap-centring (x≈110) and \"Next\" on top row." and sent hourly-live.png with caption "Icon/word back in the middle, centred in the gap (live x=115.5), top row says \"Next\"."

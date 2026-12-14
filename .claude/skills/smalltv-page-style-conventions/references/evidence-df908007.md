@@ -1,0 +1,1 @@
+user: "so the daemon do calculation" (queued mid-turn). assistant: "Long titles run over dark card on right (x≥164), and my preview ignored that. Single color can't read on both bright poster and dark card; purple I just committed fails there too." and "Color splits mid-word. BACKROOM|S and AO ASHI SE|ASON both change color at poster edge."

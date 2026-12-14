@@ -1,0 +1,1 @@
+{"action": "create", "reason": "Episode (v1.0.0-kitt37) exposed a release chain no skill captures: contract-change ordering, the waiting-screen gap, Windows ssh probe gaps, leak-scan, by-content verification. Created as a project-level class skill so the next release patches it rather than spawning a sibling.", "evidence": "references/evidence-4befaeaa.md"}

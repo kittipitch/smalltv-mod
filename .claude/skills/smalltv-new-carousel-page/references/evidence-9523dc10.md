@@ -1,0 +1,1 @@
+{"type":"user","message":{"role":"user","content":"if only page then it has to show anyway"}} — assistant then read src/main.cpp activeMode()/carouselHas(): "Status as only page (Mode → Better Stack Status): device always shows it. Offline filter only applies inside carousel (`carouselHas`, `src/main.cpp:217`); single-page mode skips that check."

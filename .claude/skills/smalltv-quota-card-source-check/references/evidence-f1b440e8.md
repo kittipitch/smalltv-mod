@@ -1,0 +1,2 @@
+user: copilot quota display doesnt match the status line for copilot (now it says plan 593/1500 and 39% used and the screen (smalltv) show 0% on both cards
+assistant: Root cause found. Real usage lives in snapshot `premium_interactions`: 60.2% remaining = 39.8% used = your statusline's 39%. Chat and Completions report 100% remaining (unlimited) — that's the 0% on s

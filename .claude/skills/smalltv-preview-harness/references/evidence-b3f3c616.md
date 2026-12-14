@@ -1,0 +1,1 @@
+for name in ("writeFillEllipseHelper", "fillRoundRect", "writeEllipseHelper", "drawRoundRect", "fillCircle"): cpp += function(gfx_source, f"void Arduino_GFX::{name}(").replace("Arduino_GFX::", "") ; draw_char = function(gfx_source, "void Arduino_GFX::drawChar(")

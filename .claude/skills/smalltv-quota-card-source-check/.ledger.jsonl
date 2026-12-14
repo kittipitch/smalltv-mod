@@ -1,0 +1,1 @@
+{"action": "create", "reason": "Copilot card showed 0% while the owner's status line showed 39% used. Root cause was reading the unlimited chat/completions buckets instead of premium_interactions. No skill covers quota-card data sources, and the same mistake can recur on other providers.", "evidence": "references/evidence-f1b440e8.md"}

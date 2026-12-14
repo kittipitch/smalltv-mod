@@ -1,0 +1,1 @@
+User report and root cause, verbatim from the episode: "now  i select weather + air quality and it doenst rotate to the two more subpage" / "Root causes: (1) editor appends unknown modes at the END of the list — hourly sits far below; (2) standalone \"Weather\" mode never rotates to its subpages (only agenda does). Fixing both."

@@ -1,0 +1,1 @@
+**VERDICT: go with B, as a hybrid (changes listed below). A fails as drawn: "PAUSED" spills past the tile's inner width, names are below reading size at 60 cm, and its stale state still says "UP". B also has defects: every UP tile is as loud as a DOWN tile, the stale tiles look like the paused tile, and the fallback label is broken.
