@@ -78,9 +78,9 @@ scripts/weathericons.ttf
 # Agent tooling session artifacts (autoharness locks). Never project content, and
 # an untracked file here makes git_sha.py stamp the image dirty, which makes
 # preflash_check.sh refuse to flash.
-.claude/autoharness/
-.claude/settings.local.json
-.claude/.DS_Store
+**/.claude/autoharness/
+**/.claude/settings.local.json
+**/.claude/.DS_Store
 .claude/skills/smalltv-ota-flash-verify/
 .claude/skills/smalltv-firmware-daemon-release/references/evidence-4befaeaa.md
 
