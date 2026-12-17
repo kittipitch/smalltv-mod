@@ -34,12 +34,12 @@ static inline bool aqiPickNow(bool preferModel,
   return true;
 }
 
-// Label for the small "now" AQI after the big "AQI N" on the weather page: " (21 now)" so it is not read as a
-// second AQI. usedPx = width the big text took; size-2 chars are 12px and the row budget is 226px (x=14..240).
-// Does not fit (3-digit pair) -> " (N)" without the word; the number always wins over the label.
+// Label for the small "now" AQI after the big "AQI N" on the weather page: "(21 now)" so it is not read as a
+// second AQI. usedPx = width the big text took; the label is drawn 4px right of it, size-2 chars are 12px, the
+// row budget is 226px (x=14..240). Does not fit (3-digit pair) -> "(N)" without the word; the number wins.
 static inline void aqiNowLabel(char* buf, size_t n, int aqiN, int usedPx) {
-  snprintf(buf, n, " (%d now)", aqiN);
-  if (usedPx + (int)strlen(buf) * 12 > 226) snprintf(buf, n, " (%d)", aqiN);
+  snprintf(buf, n, "(%d now)", aqiN);
+  if (usedPx + 4 + (int)strlen(buf) * 12 > 226) snprintf(buf, n, "(%d)", aqiN);
 }
 
 // Forecast/hourly AQI (2026-12-13, owner: "if I select WAQI we use that for every AQI"). Each forecast day

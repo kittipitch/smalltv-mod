@@ -1032,7 +1032,7 @@ static void drawWeatherPage(Arduino_GFX* gfx, const WeatherData& w, const Settin
                          (aqiN <= 150) ? C_AQI_SENSITIVE :
                          (aqiN <= 200) ? C_AQI_UNHEALTHY :
                          (aqiN <= 300) ? C_AQI_VERY_UNHEALTHY : C_AQI_HAZARDOUS;
-    // " (21 now)": the word marks it as the live reading, not a second AQI (owner 2026-12-17).
+    // "(21 now)": the word marks it as the live reading, not a second AQI (owner 2026-12-17).
     // aqiNowLabel drops " now" when "AQI N" + label would pass the 226px row budget (3-digit pair).
     int aqiW = gfxTextW(aqiBuf, 3);
     aqiNowLabel(nowBuf, sizeof(nowBuf), aqiN, aqiW);
@@ -1042,7 +1042,7 @@ static void drawWeatherPage(Arduino_GFX* gfx, const WeatherData& w, const Settin
     // no baseline metric to align on instead).
     gfx->setTextSize(2);
     gfx->setTextColor(nowColor);
-    gfx->setCursor(14 + aqiW, 180 + 4);
+    gfx->setCursor(14 + aqiW + 4, 180 + 4);
     gfx->print(nowBuf);
   }
 

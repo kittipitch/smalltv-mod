@@ -56,13 +56,16 @@ int main() {
   assert(aqiPickFc(false, false, 0, true, true, 900, &f) && f == 500);
   assert(aqiPickFc(false, true, 1, true, true, 5, nullptr));
   // "now" label (2026-12-17): the small number after "AQI N" reads "(21 now)" so it is not mistaken for a
-  // second reading of the big one. Size-2 chars are 12px; used = px the big "AQI N" already took (x=14 start,
-  // 226 budget). Worst real case "AQI 500" (126px) + " (500 now)" (120px) = 246 > 226: drop " now", keep the number.
+  // second reading of the big one. Drawn 4px right of the big text (no leading space); size-2 chars are 12px;
+  // used = px the big "AQI N" took (x=14 start, 226 budget). Only 3-digit + 3-digit ("AQI 150" 126px + 4 +
+  // "(150 now)" 108px = 238 > 226) drops " now"; the number always wins over the word.
   char b[16];
-  aqiNowLabel(b, sizeof b, 21, 108);  assert(!strcmp(b, " (21 now)"));   // "AQI 99": 108+108=216 fits
-  aqiNowLabel(b, sizeof b, 500, 126); assert(!strcmp(b, " (500)"));      // does not fit: label dropped
-  aqiNowLabel(b, sizeof b, 5, 126);   assert(!strcmp(b, " (5 now)"));    // 126+96=222 fits
-  aqiNowLabel(b, sizeof b, 100, 126); assert(!strcmp(b, " (100)"));      // 126+108=234 no
+  aqiNowLabel(b, sizeof b, 21, 108);  assert(!strcmp(b, "(21 now)"));    // "AQI 99": 108+4+96 fits
+  aqiNowLabel(b, sizeof b, 21, 126);  assert(!strcmp(b, "(21 now)"));    // 126+4+96 = 226 fits exactly
+  aqiNowLabel(b, sizeof b, 500, 108); assert(!strcmp(b, "(500 now)"));   // 108+4+108 = 220 fits
+  aqiNowLabel(b, sizeof b, 5, 126);   assert(!strcmp(b, "(5 now)"));
+  aqiNowLabel(b, sizeof b, 100, 126); assert(!strcmp(b, "(100)"));       // 126+4+108 = 238: word dropped
+  aqiNowLabel(b, sizeof b, 500, 126); assert(!strcmp(b, "(500)"));
   return 0;
 }
 '''
@@ -88,7 +91,7 @@ assert "hasAqiWaqi" in data and "hasAqiOpenMeteo" in data and "aqiWaqi" in data 
 # The weather page draws the picked value, and its repaint signature follows it.
 assert '#include "AqiSource.h"' in mode
 assert mode.count("aqiPickNow(") >= 2, "draw site and page signature both pick"
-assert "aqiNowLabel(nowBuf" in mode, "weather page draws the small number through the now-label helper"
+assert "aqiNowLabel(nowBuf" in mode and "14 + aqiW + 4" in mode, "weather page draws the small number through the now-label helper"
 assert "s.calendar.aqiModel" in mode or "aqiModel" in mode
 
 # The setting round-trips like tempF (default false = WAQI), and the UI sends and loads it.
