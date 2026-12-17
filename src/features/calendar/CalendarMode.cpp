@@ -1026,17 +1026,16 @@ static void drawWeatherPage(Arduino_GFX* gfx, const WeatherData& w, const Settin
   const bool hasNowPick = aqiPickNow(s.calendar.aqiModel, w.hasAqiWaqi, w.aqiWaqi,
                                      w.hasAqiOpenMeteo, w.aqiOpenMeteo, w.hasAqiNow, w.aqiNow, &aqiN);
   if (w.hasAqi && hasNowPick) {
-    char nowBuf[10];
-    snprintf(nowBuf, sizeof(nowBuf), " (%d)", aqiN);
+    char nowBuf[14];
     uint16_t nowColor = (aqiN <= 50)  ? C_AQI_GOOD :
                          (aqiN <= 100) ? C_AQI_MODERATE :
                          (aqiN <= 150) ? C_AQI_SENSITIVE :
                          (aqiN <= 200) ? C_AQI_UNHEALTHY :
                          (aqiN <= 300) ? C_AQI_VERY_UNHEALTHY : C_AQI_HAZARDOUS;
-    // Worst case "AQI 100" (7 chars) at size 3 + " (500)" (6 chars) at
-    // size 2 = 126px + 72px = 198px, inside the 226px row budget -- no
-    // gfxFitSize needed, same as the plain AQI row this replaces.
+    // " (21 now)": the word marks it as the live reading, not a second AQI (owner 2026-12-17).
+    // aqiNowLabel drops " now" when "AQI N" + label would pass the 226px row budget (3-digit pair).
     int aqiW = gfxTextW(aqiBuf, 3);
+    aqiNowLabel(nowBuf, sizeof(nowBuf), aqiN, aqiW);
     // Size-2 text is 16px tall vs size-3's 24px; nudge down 4px so the
     // parenthetical sits vertically centered against "AQI N", not
     // top-aligned against it (this font draws from the glyph's top-left,

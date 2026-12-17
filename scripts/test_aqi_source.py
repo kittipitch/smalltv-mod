@@ -13,6 +13,8 @@ cal_dir = root / "src/features/calendar"
 
 cpp = r'''
 #include <cassert>
+#include <cstdio>
+#include <cstring>
 #include "AqiSource.h"
 static int pick(bool preferModel, bool hw, int w, bool ho, int o, bool hn, int n) {
   int out = -1;
@@ -53,6 +55,14 @@ int main() {
   // clamped like every other AQI
   assert(aqiPickFc(false, false, 0, true, true, 900, &f) && f == 500);
   assert(aqiPickFc(false, true, 1, true, true, 5, nullptr));
+  // "now" label (2026-12-17): the small number after "AQI N" reads "(21 now)" so it is not mistaken for a
+  // second reading of the big one. Size-2 chars are 12px; used = px the big "AQI N" already took (x=14 start,
+  // 226 budget). Worst real case "AQI 500" (126px) + " (500 now)" (120px) = 246 > 226: drop " now", keep the number.
+  char b[16];
+  aqiNowLabel(b, sizeof b, 21, 108);  assert(!strcmp(b, " (21 now)"));   // "AQI 99": 108+108=216 fits
+  aqiNowLabel(b, sizeof b, 500, 126); assert(!strcmp(b, " (500)"));      // does not fit: label dropped
+  aqiNowLabel(b, sizeof b, 5, 126);   assert(!strcmp(b, " (5 now)"));    // 126+96=222 fits
+  aqiNowLabel(b, sizeof b, 100, 126); assert(!strcmp(b, " (100)"));      // 126+108=234 no
   return 0;
 }
 '''
@@ -78,6 +88,7 @@ assert "hasAqiWaqi" in data and "hasAqiOpenMeteo" in data and "aqiWaqi" in data 
 # The weather page draws the picked value, and its repaint signature follows it.
 assert '#include "AqiSource.h"' in mode
 assert mode.count("aqiPickNow(") >= 2, "draw site and page signature both pick"
+assert "aqiNowLabel(nowBuf" in mode, "weather page draws the small number through the now-label helper"
 assert "s.calendar.aqiModel" in mode or "aqiModel" in mode
 
 # The setting round-trips like tempF (default false = WAQI), and the UI sends and loads it.

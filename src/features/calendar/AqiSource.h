@@ -6,6 +6,8 @@
 // The web UI setting "Outdoor AQI source" picks which one the weather page shows: the chosen source,
 // then the other source, then aqiNow. Pure function: tested on the host by scripts/test_aqi_source.py.
 #pragma once
+#include <stdio.h>
+#include <string.h>
 
 static inline int aqiClamp500(int a) { return a < 0 ? 0 : (a > 500 ? 500 : a); }
 
@@ -30,6 +32,14 @@ static inline bool aqiPickNow(bool preferModel,
   }
   if (out) *out = aqiClamp500(v);
   return true;
+}
+
+// Label for the small "now" AQI after the big "AQI N" on the weather page: " (21 now)" so it is not read as a
+// second AQI. usedPx = width the big text took; size-2 chars are 12px and the row budget is 226px (x=14..240).
+// Does not fit (3-digit pair) -> " (N)" without the word; the number always wins over the label.
+static inline void aqiNowLabel(char* buf, size_t n, int aqiN, int usedPx) {
+  snprintf(buf, n, " (%d now)", aqiN);
+  if (usedPx + (int)strlen(buf) * 12 > 226) snprintf(buf, n, " (%d)", aqiN);
 }
 
 // Forecast/hourly AQI (2026-12-13, owner: "if I select WAQI we use that for every AQI"). Each forecast day
